@@ -1,0 +1,127 @@
+<div class="space-y-gutter-sm">
+  <div class="flex items-center justify-between text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary px-1">
+    <span><strong class="font-mono tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ total_filtered }}</strong> suggestion{{ total_filtered|pluralize }} trouvée{{ total_filtered|pluralize }}</span>
+    <span class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">Les suggestions à 0 vote restent visibles et classées</span>
+  </div>
+
+  <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-x-auto dark:shadow-sheen">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">ID / Date</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Suggestion originale & Mots-clés</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Thème / Sentiment</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Priorité</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Statut</th>
+          <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">Vote / Détails</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-light-border dark:divide-dark-border">
+        {% for s in page_obj.object_list %}
+        <tr class="hover:bg-light-elevated/70 dark:hover:bg-dark-elevated/70 transition-colors">
+          <td class="px-gutter-md py-gutter-md align-top whitespace-nowrap">
+            <a href="{% url 'feedback:detail' s.pk %}" class="font-mono text-mono-md font-semibold text-light-primary dark:text-dark-primary-hover hover:underline">{{ s.reference_code }}</a>
+            <div class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ s.created_at|date:"d/m/Y" }}</div>
+          </td>
+          <td class="px-gutter-md py-gutter-md align-top space-y-1.5 max-w-xl">
+            <a href="{% url 'feedback:detail' s.pk %}" class="block font-label text-body-md font-medium text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary-hover">
+              {{ s.original_title }}
+            </a>
+            <p class="font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary line-clamp-2">
+              {{ s.original_description }}
+            </p>
+            {% if s.keywords %}
+            <div class="flex flex-wrap gap-1 pt-0.5">
+              {% for kw in s.keywords|slice:":4" %}
+              <span class="px-2 py-0.5 rounded-chip bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint font-mono text-[11px]">{{ kw }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </td>
+          <td class="px-gutter-md py-gutter-md align-top space-y-1.5 whitespace-nowrap">
+            <div class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ s.theme.name }}</div>
+            {% with sa=s.sentiment_analysis %}
+              {% if sa %}
+                <span class="inline-block px-2 py-0.5 rounded-full font-mono text-[11px]
+                  {% if sa.label == 'POSITIF' %}bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint
+                  {% elif sa.label == 'NEGATIF' %}bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint
+                  {% else %}bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint{% endif %}">
+                  {{ sa.get_label_display }} · {{ sa.confidence_pct|floatformat:0 }}%
+                </span>
+              {% else %}
+                <span class="inline-block px-2 py-0.5 rounded-full bg-light-neutral-tint dark:bg-dark-neutral-tint text-light-on-neutral-tint dark:text-dark-on-neutral-tint font-mono text-[11px]">En attente IA</span>
+              {% endif %}
+            {% endwith %}
+          </td>
+          <td class="px-gutter-md py-gutter-md align-top whitespace-nowrap">
+            <div class="font-mono text-mono-md font-semibold tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ s.priority_score|floatformat:1 }}</div>
+            <span class="inline-block mt-0.5 px-2 py-0.5 rounded-chip font-mono text-[11px]
+              {% if s.priority_level == 'CRITIQUE' %}bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint
+              {% elif s.priority_level == 'ELEVEE' %}bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint
+              {% elif s.priority_level == 'MOYENNE' %}bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint
+              {% else %}bg-light-neutral-tint dark:bg-dark-neutral-tint text-light-on-neutral-tint dark:text-dark-on-neutral-tint{% endif %}">
+              {{ s.get_priority_level_display }}
+            </span>
+          </td>
+          <td class="px-gutter-md py-gutter-md align-top whitespace-nowrap">
+            <span class="inline-block px-2.5 py-0.5 rounded-full font-mono text-[11px]
+              {% if s.status == 'REALISE' %}bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint
+              {% elif s.status == 'RETENU' %}bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint
+              {% elif s.status == 'ETUDIE' %}bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint
+              {% else %}bg-light-neutral-tint dark:bg-dark-neutral-tint text-light-on-neutral-tint dark:text-dark-on-neutral-tint{% endif %}">
+              {{ s.get_status_display }}
+            </span>
+          </td>
+          <td class="px-gutter-md py-gutter-md align-top text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5">
+              {% if s.pk in voted_ids %}
+                {% include "feedback/partials/vote_button.html" with suggestion=s has_voted=True size="sm" %}
+              {% else %}
+                {% include "feedback/partials/vote_button.html" with suggestion=s has_voted=False size="sm" %}
+              {% endif %}
+              <a href="{% url 'feedback:detail' s.pk %}" title="Voir les détails"
+                 class="p-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors">
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="px-gutter-md py-12 text-center space-y-2">
+            <span class="material-symbols-outlined text-display-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">inbox</span>
+            <p class="font-headline text-title-sm">Aucune suggestion ne correspond à vos filtres</p>
+            <p class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Essayez d'élargir votre recherche ou de réinitialiser les filtres.</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav aria-label="Pagination" class="flex items-center justify-between pt-1">
+    <div class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+      Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+    </div>
+    <div class="flex items-center gap-1.5">
+      {% if page_obj.has_previous %}
+      <a hx-get="{% url 'feedback:list' %}?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}"
+         hx-target="#suggestions-table-container" hx-push-url="true"
+         href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}"
+         class="px-3 py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-body-sm hover:border-light-primary dark:hover:border-dark-primary">
+        Précédent
+      </a>
+      {% endif %}
+      {% if page_obj.has_next %}
+      <a hx-get="{% url 'feedback:list' %}?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}"
+         hx-target="#suggestions-table-container" hx-push-url="true"
+         href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}"
+         class="px-3 py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-body-sm hover:border-light-primary dark:hover:border-dark-primary">
+        Suivant
+      </a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+</div>

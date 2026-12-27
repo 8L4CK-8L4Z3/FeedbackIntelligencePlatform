@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Rapports et exportations{% endblock %}
+{% block page_title %}Rapports et exportations{% endblock %}
+
+{% block content %}
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-md dark:shadow-sheen">
+  <div>
+    <h2 class="font-headline text-headline-md">Filtres du rapport exécutif</h2>
+    <p class="font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+      Les exports CSV, Excel et PDF respectent strictement les filtres actifs ci-dessous.
+    </p>
+  </div>
+
+  <form id="report-filter-form"
+        hx-get="{% url 'reporting:index' %}"
+        hx-target="#report-preview-container"
+        hx-push-url="true"
+        hx-trigger="change, submit"
+        class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
+    <div class="md:col-span-2 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Date début</label>
+      <input type="date" name="date_from" value="{{ filters.date_from }}"
+             class="w-full px-2.5 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-[12px]">
+    </div>
+    <div class="md:col-span-2 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Date fin</label>
+      <input type="date" name="date_to" value="{{ filters.date_to }}"
+             class="w-full px-2.5 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-[12px]">
+    </div>
+    <div class="md:col-span-3 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Thème(s)</label>
+      <select name="theme" multiple size="2"
+              class="w-full px-2 py-1 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+        {% for t in themes %}
+        <option value="{{ t.pk }}" {% if t.pk|stringformat:"s" in selected_theme_ids %}selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="md:col-span-2 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Statut</label>
+      <select name="status" class="w-full px-2.5 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+        <option value="">Tous</option>
+        {% for code, lbl in statuses %}
+        <option value="{{ code }}" {% if filters.status == code %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="md:col-span-2 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Sentiment</label>
+      <select name="sentiment" class="w-full px-2.5 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+        <option value="">Tous</option>
+        {% for code, lbl in sentiments %}
+        <option value="{{ code }}" {% if filters.sentiment == code %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="md:col-span-1">
+      <a href="{% url 'reporting:index' %}" class="block text-center px-2 py-2 rounded-control border border-light-border dark:border-dark-border text-[12px]">RAZ</a>
+    </div>
+  </form>
+</section>
+
+<div id="report-preview-container">
+  {% include "reporting/partials/report_preview.html" %}
+</div>
+
+<!-- Export History -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-x-auto dark:shadow-sheen">
+  <div class="p-card-pad border-b border-light-border dark:border-dark-border">
+    <h3 class="font-headline text-headline-md">Historique des rapports générés</h3>
+  </div>
+  <table class="w-full text-left border-collapse text-body-sm">
+    <thead>
+      <tr class="border-b border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted">Date</th>
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted">Format</th>
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted">Titre</th>
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted text-right">Lignes</th>
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted">Généré par</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-border dark:divide-dark-border">
+      {% for r in recent_reports %}
+      <tr>
+        <td class="px-gutter-md py-2 font-mono text-[12px] whitespace-nowrap">{{ r.created_at|date:"d/m/Y H:i" }}</td>
+        <td class="px-gutter-md py-2"><span class="px-2 py-0.5 rounded-chip bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint font-mono text-[11px]">{{ r.export_format }}</span></td>
+        <td class="px-gutter-md py-2">{{ r.title }}</td>
+        <td class="px-gutter-md py-2 text-right font-mono tabular-nums">{{ r.row_count }}</td>
+        <td class="px-gutter-md py-2">{{ r.created_by.get_full_name|default:r.created_by.username|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="px-gutter-md py-6 text-center text-light-on-surface-muted">Aucun rapport généré pour l'instant.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Priorités{% endblock %}
+{% block page_title %}Priorités{% endblock %}
+
+{% block content %}
+<!-- Transparent Formula Banner -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad flex flex-wrap items-center justify-between gap-gutter-md dark:shadow-sheen min-w-0">
+  <div class="space-y-1 min-w-0">
+    <div class="font-label text-label-sm uppercase text-light-primary dark:text-dark-primary-hover">Formule pondérée transparente (0 – 100)</div>
+    <div class="font-mono text-body-md text-light-on-surface dark:text-dark-on-surface break-words">
+      Score = ({{ config.vote_weight|floatformat:2 }} × V<sub>norm</sub>) + ({{ config.age_weight|floatformat:2 }} × A<sub>norm</sub>) + ({{ config.theme_weight|floatformat:2 }} × T<sub>norm</sub>)
+    </div>
+    <p class="font-body text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
+      Garantie 0 vote : les <strong class="font-mono">{{ zero_vote_count }}</strong> suggestion{{ zero_vote_count|pluralize }} sans vote restent classées (V<sub>norm</sub> = 0). Les suggestions <strong>Réalisées</strong> figent leur ancienneté à la date de réalisation.
+    </p>
+  </div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+    <a href="?level=CRITIQUE" class="px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint">
+      <div class="font-mono text-headline-md font-bold tabular-nums">{{ level_counts.CRITIQUE }}</div>
+      <div class="font-mono text-[10px] uppercase">Critique</div>
+    </a>
+    <a href="?level=ELEVEE" class="px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint">
+      <div class="font-mono text-headline-md font-bold tabular-nums">{{ level_counts.ELEVEE }}</div>
+      <div class="font-mono text-[10px] uppercase">Élevée</div>
+    </a>
+    <a href="?level=MOYENNE" class="px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint">
+      <div class="font-mono text-headline-md font-bold tabular-nums">{{ level_counts.MOYENNE }}</div>
+      <div class="font-mono text-[10px] uppercase">Moyenne</div>
+    </a>
+    <a href="?level=FAIBLE" class="px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-neutral-tint dark:bg-dark-neutral-tint text-light-on-neutral-tint dark:text-dark-on-neutral-tint">
+      <div class="font-mono text-headline-md font-bold tabular-nums">{{ level_counts.FAIBLE }}</div>
+      <div class="font-mono text-[10px] uppercase">Faible</div>
+    </a>
+  </div>
+</section>
+
+<!-- Filter Strip -->
+<div class="flex flex-wrap items-center justify-between gap-2">
+  <div class="flex flex-wrap items-center gap-1.5">
+    <a href="{% url 'feedback:priorities' %}" class="px-3 py-1 rounded-control border border-light-border dark:border-dark-border text-body-sm {% if not level_filter %}bg-light-active dark:bg-dark-active font-semibold{% else %}bg-light-surface dark:bg-dark-surface{% endif %}">Toutes</a>
+    {% for code, label in priority_levels %}
+    <a href="?level={{ code }}&include_completed={% if include_completed %}1{% else %}0{% endif %}" class="px-3 py-1 rounded-control border border-light-border dark:border-dark-border text-body-sm {% if level_filter == code %}bg-light-active dark:bg-dark-active font-semibold{% else %}bg-light-surface dark:bg-dark-surface{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <a href="?{% if level_filter %}level={{ level_filter }}&{% endif %}include_completed={% if include_completed %}0{% else %}1{% endif %}"
+     class="px-3 py-1 rounded-control border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-body-sm">
+    {% if include_completed %}Masquer les réalisées{% else %}Afficher les réalisées{% endif %}
+  </a>
+</div>
+
+<!-- Ranked Table -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-x-auto dark:shadow-sheen">
+  <table class="w-full text-left border-collapse">
+    <thead>
+      <tr class="border-b border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">
+        <th class="px-3 py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap">Rang</th>
+        <th class="px-3 py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Suggestion</th>
+        <th class="px-3 py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right whitespace-nowrap">Votes</th>
+        <th class="px-3 py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right whitespace-nowrap">Âge</th>
+        <th class="px-3 py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right whitespace-nowrap">Thème (T)</th>
+        <th class="px-3 py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right whitespace-nowrap">Score</th>
+        <th class="px-3 py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap">Niveau / Statut</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-border dark:divide-dark-border">
+      {% for s in page_obj.object_list %}
+      {% with pc=s.priority_calculation %}
+      <tr class="hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60">
+        <td class="px-3 py-gutter-sm font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap">
+          #{{ forloop.counter0|add:page_obj.start_index }}
+        </td>
+        <td class="px-3 py-gutter-sm max-w-[260px] xl:max-w-md">
+          <div class="flex items-center gap-2">
+            <a href="{% url 'feedback:detail' s.pk %}" class="font-mono text-[12px] font-semibold text-light-primary dark:text-dark-primary-hover hover:underline whitespace-nowrap shrink-0">{{ s.reference_code }}</a>
+            <a href="{% url 'feedback:detail' s.pk %}" class="font-label text-body-sm font-medium truncate hover:underline">{{ s.original_title }}</a>
+          </div>
+          <div class="font-body text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">{{ s.theme.name }}</div>
+        </td>
+        <td class="px-3 py-gutter-sm text-right font-mono text-[12px] tabular-nums whitespace-nowrap">
+          <div>{{ s.vote_count }}{% if s.vote_count == 0 %} <span class="text-[10px] text-light-on-surface-muted">(0v)</span>{% endif %}</div>
+          {% if pc %}<div class="text-[10px] text-light-on-surface-muted">+{{ pc.weighted_votes|floatformat:1 }}</div>{% endif %}
+        </td>
+        <td class="px-3 py-gutter-sm text-right font-mono text-[12px] tabular-nums whitespace-nowrap">
+          {% if pc %}
+            <div>{{ pc.raw_age_days|floatformat:0 }} j{% if pc.is_completed_frozen %} <span class="text-[10px] text-light-success dark:text-success">figé</span>{% endif %}</div>
+            <div class="text-[10px] text-light-on-surface-muted">+{{ pc.weighted_age|floatformat:1 }}</div>
+          {% else %}—{% endif %}
+        </td>
+        <td class="px-3 py-gutter-sm text-right font-mono text-[12px] tabular-nums whitespace-nowrap">
+          {% if pc %}
+            <div>{{ pc.raw_theme_frequency }}</div>
+            <div class="text-[10px] text-light-on-surface-muted">+{{ pc.weighted_theme|floatformat:1 }}</div>
+          {% else %}—{% endif %}
+        </td>
+        <td class="px-3 py-gutter-sm text-right font-mono text-mono-md font-bold tabular-nums text-light-primary dark:text-dark-primary-hover whitespace-nowrap">
+          {{ s.priority_score|floatformat:2 }}
+        </td>
+        <td class="px-3 py-gutter-sm whitespace-nowrap space-x-1">
+          <span class="px-2 py-0.5 rounded-chip font-mono text-[11px]
+            {% if s.priority_level == 'CRITIQUE' %}bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint
+            {% elif s.priority_level == 'ELEVEE' %}bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint
+            {% elif s.priority_level == 'MOYENNE' %}bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint
+            {% else %}bg-light-neutral-tint dark:bg-dark-neutral-tint text-light-on-neutral-tint dark:text-dark-on-neutral-tint{% endif %}">
+            {{ s.get_priority_level_display }}
+          </span>
+          <span class="px-2 py-0.5 rounded-full font-mono text-[10px] {% if s.status == 'REALISE' %}bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint{% else %}bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary{% endif %}">
+            {{ s.get_status_display }}
+          </span>
+        </td>
+      </tr>
+      {% endwith %}
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="flex items-center justify-between">
+  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  <div class="flex gap-2">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}&level={{ level_filter }}&include_completed={% if include_completed %}1{% else %}0{% endif %}" class="px-3 py-1 rounded-control border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-body-sm">Précédent</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}&level={{ level_filter }}&include_completed={% if include_completed %}1{% else %}0{% endif %}" class="px-3 py-1 rounded-control border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-body-sm">Suivant</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

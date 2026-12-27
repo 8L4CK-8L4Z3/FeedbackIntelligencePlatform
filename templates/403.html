@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Accès refusé (403){% endblock %}
+{% block page_title %}Accès refusé{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto mt-12 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad text-center space-y-gutter-md dark:shadow-sheen">
+  <div class="w-12 h-12 mx-auto rounded-full bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint flex items-center justify-center">
+    <span class="material-symbols-outlined text-headline-lg">lock</span>
+  </div>
+  <h2 class="font-headline text-headline-md">Autorisation insuffisante</h2>
+  <p class="font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+    Votre rôle actuel ne permet pas d'accéder à cette ressource. Contactez un administrateur si vous pensez qu'il s'agit d'une erreur.
+  </p>
+  <a href="{% url 'feedback:list' %}" class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-sm rounded-control bg-light-primary dark:bg-dark-primary text-white font-label text-label-lg">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+    Retour aux suggestions
+  </a>
+</div>
+{% endblock %}
+{% block unauthenticated_content %}
+<div class="min-h-screen flex items-center justify-center p-6">
+  <div class="max-w-md w-full rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad text-center space-y-gutter-md">
+    <h1 class="font-headline text-headline-md">403 — Accès refusé</h1>
+    <p class="text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">Veuillez vous connecter avec un compte autorisé.</p>
+    <a href="{% url 'accounts:login' %}" class="inline-block px-gutter-md py-gutter-sm rounded-control bg-light-primary dark:bg-dark-primary text-white font-label text-label-lg">Connexion</a>
+  </div>
+</div>
+{% endblock %}

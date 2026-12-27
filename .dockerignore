@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.git/
+.gitignore
+.env
+staticfiles/
+media/
+*.log
+.DS_Store
+tests/
+.tailwind-cli/
+.hf_cache/

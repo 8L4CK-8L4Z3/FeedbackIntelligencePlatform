@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Suivi des réalisations{% endblock %}
+{% block page_title %}Suivi des réalisations{% endblock %}
+
+{% block content %}
+<!-- Processing Delay KPI Row -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Reçu → Étudié</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">{% if metrics.overall.avg_recu_etudie is not None %}{{ metrics.overall.avg_recu_etudie }}<span class="text-body-sm font-normal"> j</span>{% else %}—{% endif %}</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Étudié → Retenu</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">{% if metrics.overall.avg_etudie_retenu is not None %}{{ metrics.overall.avg_etudie_retenu }}<span class="text-body-sm font-normal"> j</span>{% else %}—{% endif %}</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Retenu → Réalisé</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">{% if metrics.overall.avg_retenu_realise is not None %}{{ metrics.overall.avg_retenu_realise }}<span class="text-body-sm font-normal"> j</span>{% else %}—{% endif %}</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-success dark:text-success">Global Reçu → Réalisé</div>
+    <div class="font-mono text-mono-kpi tabular-nums text-light-success dark:text-success mt-1">{% if metrics.overall.avg_total_realise is not None %}{{ metrics.overall.avg_total_realise }}<span class="text-body-sm font-normal"> j</span>{% else %}—{% endif %}</div>
+    <div class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ metrics.overall.completed_count }} réalisées · {{ metrics.overall.in_progress_count }} en cours</div>
+  </div>
+</section>
+
+<!-- Per-Theme Delay Comparison Table -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-x-auto dark:shadow-sheen">
+  <div class="p-card-pad border-b border-light-border dark:border-dark-border">
+    <h2 class="font-headline text-headline-md">Analyse des délais de traitement par thème</h2>
+    <p class="font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+      Les suggestions <strong>Réalisées</strong> sont distinguées des suggestions <strong>en cours</strong> (Reçu, Étudié, Retenu).
+    </p>
+  </div>
+  <table class="w-full text-left border-collapse text-body-sm">
+    <thead>
+      <tr class="border-b border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Thème</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">Réalisées</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">En cours</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">Reçu→Étudié</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">Étudié→Retenu</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">Retenu→Réalisé</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">Global</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-border dark:divide-dark-border font-mono tabular-nums text-[12px]">
+      {% for row in metrics.per_theme %}
+      <tr class="hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60">
+        <td class="px-gutter-md py-2 font-body font-medium flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ row.theme_color }}"></span>
+          {{ row.theme_name }}
+        </td>
+        <td class="px-gutter-md py-2 text-right text-light-success dark:text-success font-semibold">{{ row.completed_count }}</td>
+        <td class="px-gutter-md py-2 text-right text-light-on-surface-secondary dark:text-dark-on-surface-secondary">{{ row.in_progress_count }}</td>
+        <td class="px-gutter-md py-2 text-right">{% if row.avg_recu_etudie is not None %}{{ row.avg_recu_etudie }} j{% else %}—{% endif %}</td>
+        <td class="px-gutter-md py-2 text-right">{% if row.avg_etudie_retenu is not None %}{{ row.avg_etudie_retenu }} j{% else %}—{% endif %}</td>
+        <td class="px-gutter-md py-2 text-right">{% if row.avg_retenu_realise is not None %}{{ row.avg_retenu_realise }} j{% else %}—{% endif %}</td>
+        <td class="px-gutter-md py-2 text-right font-semibold text-light-primary dark:text-dark-primary-hover">{% if row.avg_total_realise is not None %}{{ row.avg_total_realise }} j{% else %}—{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="px-gutter-md py-8 text-center font-body text-light-on-surface-muted">Aucune donnée disponible.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<!-- 4-Column Workflow Board -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
+  {% for code, label, items in columns %}
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface flex flex-col max-h-[600px] dark:shadow-sheen">
+    <div class="px-gutter-md py-gutter-sm border-b border-light-border dark:border-dark-border flex items-center justify-between bg-light-elevated dark:bg-dark-elevated rounded-t-card">
+      <span class="font-label text-label-lg font-semibold">{{ label }}</span>
+      <span class="font-mono text-[11px] px-2 py-0.5 rounded-chip bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border tabular-nums">{{ items|length }}</span>
+    </div>
+    <div class="p-gutter-sm space-y-gutter-sm overflow-y-auto flex-1">
+      {% for s in items|slice:":20" %}
+      <article class="p-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-canvas dark:bg-dark-canvas space-y-1.5">
+        <div class="flex items-center justify-between">
+          <a href="{% url 'feedback:detail' s.pk %}" class="font-mono text-[11px] font-semibold text-light-primary dark:text-dark-primary-hover hover:underline">{{ s.reference_code }}</a>
+          <span class="font-mono text-[11px] tabular-nums text-light-on-surface-muted">{{ s.priority_score|floatformat:0 }} pts</span>
+        </div>
+        <a href="{% url 'feedback:detail' s.pk %}" class="block font-label text-body-sm font-medium line-clamp-2 hover:underline">{{ s.original_title }}</a>
+        <div class="text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ s.theme.name }}</div>
+        {% if user.is_hr_or_admin %}
+        <form method="post" action="{% url 'feedback:change_status' s.pk %}" class="flex gap-1 pt-1">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <select name="new_status" class="flex-1 text-[11px] px-1.5 py-0.5 rounded-chip border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface">
+            {% for sc, sl in statuses %}
+            <option value="{{ sc }}" {% if s.status == sc %}selected{% endif %}>{{ sl }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="px-2 py-0.5 rounded-chip bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint text-[11px] font-label">OK</button>
+        </form>
+        {% endif %}
+      </article>
+      {% empty %}
+      <p class="text-[12px] text-center py-4 text-light-on-surface-muted">Aucune suggestion</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

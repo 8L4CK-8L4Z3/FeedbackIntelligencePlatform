@@ -1,0 +1,27 @@
+{
+  "name": "feedback-intelligence-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Task runner for Feedback Intelligence Platform (PulseRH) — Django 5 + pgvector + AI Analytics (no npm dependencies).",
+  "scripts": {
+    "demo": "bash scripts/demo.sh",
+    "demo:setup": "bash scripts/demo.sh --setup-only",
+    "demo:reset": "bash scripts/demo.sh --reset",
+    "demo:real-ai": "bash scripts/demo.sh --real-ai",
+    "demo:stop": "bash -c '(docker stop fip-pg 2>/dev/null || podman stop fip-pg 2>/dev/null || true)'",
+    "dev": "AI_MOCK_MODE=True CELERY_TASK_ALWAYS_EAGER=True DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 2 --reload",
+    "migrate": "DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run python manage.py migrate",
+    "makemigrations": "DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run python manage.py makemigrations",
+    "seed": "AI_MOCK_MODE=True CELERY_TASK_ALWAYS_EAGER=True DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run python manage.py seed_suggestions",
+    "seed:reset": "AI_MOCK_MODE=True CELERY_TASK_ALWAYS_EAGER=True DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run python manage.py seed_suggestions --reset",
+    "tailwind:build": "uv run python manage.py tailwind build",
+    "collectstatic": "uv run python manage.py collectstatic --noinput",
+    "test": "DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run pytest -v",
+    "lint": "uv run ruff check apps ai_engine config tests",
+    "check": "uv run python manage.py check",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:seed": "docker compose exec web uv run --no-sync python manage.py seed_suggestions",
+    "icons:generate": "uv run --with opencv-python-headless --with scikit-image --with pillow --with numpy python scripts/generate_brand_icons.py"
+  }
+}

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Groupes intelligents{% endblock %}
+{% block page_title %}Groupes intelligents{% endblock %}
+
+{% block content %}
+<div x-data="{
+  moveOpen: false,
+  moveAction: '',
+  moveRef: '',
+  moveCurrentGroup: null,
+  openMoveModal(pk, ref, groupId) {
+    this.moveAction = '/suggestions/' + pk + '/groupe/';
+    this.moveRef = ref;
+    this.moveCurrentGroup = groupId;
+    this.moveOpen = true;
+  }
+}" class="space-y-gutter-md">
+<!-- Top Header & Recluster CTA -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad flex flex-wrap items-center justify-between gap-gutter-md dark:shadow-sheen">
+  <div class="space-y-1">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 class="font-headline text-headline-md">Regroupement sémantique IA</h2>
+      <span class="font-mono text-[11px] px-2 py-0.5 rounded-chip bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint">
+        Seuil cosinus ≥ {{ config.similarity_threshold|floatformat:2 }}
+      </span>
+    </div>
+    <p class="font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+      <strong>{{ total_groups }}</strong> groupes actifs · <strong>{{ protected_count }}</strong> protégé{{ protected_count|pluralize }} manuellement. Les textes originaux, dates et votes sont intégralement préservés.
+    </p>
+  </div>
+  {% if user.is_hr_or_admin %}
+  <form method="post" action="{% url 'feedback:recluster' %}">
+    {% csrf_token %}
+    <button type="submit" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-white font-label text-label-lg">
+      <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+      Relancer le regroupement IA
+    </button>
+  </form>
+  {% endif %}
+</section>
+
+<!-- Merge Groups Bar (HR / Admin only) -->
+{% if user.is_hr_or_admin and groups|length >= 2 %}
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-gutter-md dark:shadow-sheen">
+  <form method="post" action="{% url 'feedback:merge_groups' %}" class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
+    {% csrf_token %}
+    <div class="md:col-span-5 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Groupes sources à fusionner</label>
+      <select name="source_group_ids" multiple size="3" required
+              class="w-full px-2 py-1 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+        {% for g in groups %}
+        <option value="{{ g.pk }}">{{ g.name }} ({{ g.suggestion_count }} sugg. · {{ g.total_votes }} votes)</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="md:col-span-4 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Groupe cible (conserve tout)</label>
+      <select name="target_group_id" required
+              class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+        <option value="">Choisir le groupe cible…</option>
+        {% for g in groups %}
+        <option value="{{ g.pk }}">{{ g.name }} ({{ g.suggestion_count }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="md:col-span-3">
+      <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded-control bg-light-primary-tint dark:bg-dark-primary-tint border border-light-primary dark:border-dark-primary text-light-on-primary-tint dark:text-dark-on-primary-tint font-label text-label-lg hover:opacity-90">
+        <span class="material-symbols-outlined text-[18px]">merge</span>
+        Fusionner les groupes
+      </button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<!-- Cluster Bento Cards -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+  {% for g in groups %}
+  <article id="group-{{ g.pk }}" class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad flex flex-col gap-gutter-sm dark:shadow-sheen">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        {% if user.is_hr_or_admin %}
+        <form method="post" action="{% url 'feedback:rename_group' g.pk %}" class="flex items-center gap-1.5">
+          {% csrf_token %}
+          <input type="text" name="name" value="{{ g.name }}"
+                 class="flex-1 min-w-0 font-headline text-title-sm bg-transparent border-b border-transparent focus:border-light-primary dark:focus:border-dark-primary focus:outline-none">
+          <button type="submit" title="Renommer et verrouiller" class="p-1 text-light-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary-hover">
+            <span class="material-symbols-outlined text-[16px]">edit</span>
+          </button>
+        </form>
+        {% else %}
+        <h3 class="font-headline text-title-sm">{{ g.name }}</h3>
+        {% endif %}
+        <div class="flex flex-wrap items-center gap-1.5 mt-1">
+          {% if g.is_manual_override %}
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-chip bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint font-mono text-[10px]">
+            <span class="material-symbols-outlined text-[12px]">lock</span> Protégé
+          </span>
+          {% endif %}
+          <span class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ g.suggestion_count }} suggestion{{ g.suggestion_count|pluralize }}</span>
+          <span class="text-light-on-surface-muted">·</span>
+          <span class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ g.total_votes }} vote{{ g.total_votes|pluralize }}</span>
+        </div>
+      </div>
+    </div>
+
+    {% if g.keywords %}
+    <div class="flex flex-wrap gap-1">
+      {% for kw in g.keywords %}
+      <span class="px-2 py-0.5 rounded-chip bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint font-mono text-[11px]">{{ kw }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="divide-y divide-light-border dark:divide-dark-border max-h-72 overflow-y-auto pr-1">
+      {% for s in g.suggestions.all %}
+      <div class="py-2 space-y-1">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <a href="{% url 'feedback:detail' s.pk %}" class="font-mono text-[11px] font-semibold text-light-primary dark:text-dark-primary-hover hover:underline">{{ s.reference_code }}</a>
+            <span class="font-label text-body-sm font-medium ml-1">{{ s.original_title }}</span>
+          </div>
+          <span class="shrink-0 font-mono text-[11px] tabular-nums text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ s.vote_count }} ▲</span>
+        </div>
+        <p class="font-body text-[12px] text-light-on-surface-secondary dark:text-dark-on-surface-secondary line-clamp-2">{{ s.original_description }}</p>
+        {% if user.is_hr_or_admin %}
+        <button type="button"
+                @click="openMoveModal({{ s.pk }}, '{{ s.reference_code }}', {{ g.pk }})"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-chip border border-light-border dark:border-dark-border text-[11px] hover:border-light-primary dark:hover:border-dark-primary transition-colors">
+          <span class="material-symbols-outlined text-[13px]">drive_file_move</span>
+          Déplacer / Détacher
+        </button>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="py-3 text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted">Aucune suggestion dans ce groupe.</p>
+      {% endfor %}
+    </div>
+  </article>
+  {% empty %}
+  <div class="lg:col-span-2 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-10 text-center space-y-2">
+    <span class="material-symbols-outlined text-display-lg text-light-on-surface-muted">hub</span>
+    <p class="font-headline text-title-sm">Aucun groupe intelligent généré</p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Merge Audit History -->
+{% if merge_history %}
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-x-auto dark:shadow-sheen">
+  <div class="p-card-pad border-b border-light-border dark:border-dark-border">
+    <h3 class="font-headline text-headline-md">Historique des fusions et déplacements</h3>
+  </div>
+  <table class="w-full text-left border-collapse text-body-sm">
+    <thead>
+      <tr class="border-b border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Date</th>
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Source</th>
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Cible</th>
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Suggestions déplacées</th>
+        <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Par</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-border dark:divide-dark-border">
+      {% for mh in merge_history %}
+      <tr>
+        <td class="px-gutter-md py-2 font-mono text-[12px] whitespace-nowrap">{{ mh.merged_at|date:"d/m/Y H:i" }}</td>
+        <td class="px-gutter-md py-2">{{ mh.source_group_name }}</td>
+        <td class="px-gutter-md py-2 font-medium">{{ mh.target_group_name }}</td>
+        <td class="px-gutter-md py-2 font-mono text-[12px]">{{ mh.moved_suggestion_ids|length }}</td>
+        <td class="px-gutter-md py-2">{{ mh.merged_by.get_full_name|default:mh.merged_by.username|default:"Système" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if user.is_hr_or_admin %}
+<!-- Single Shared Move / Detach Modal (keeps DOM fast and lightweight) -->
+<div x-show="moveOpen" x-cloak @keydown.escape.window="moveOpen = false"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+  <div @click.outside="moveOpen = false"
+       class="w-full max-w-md rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-md dark:shadow-sheen">
+    <div class="flex items-center justify-between">
+      <h3 class="font-headline text-title-sm">Déplacer / Détacher <span class="font-mono text-light-primary dark:text-dark-primary-hover" x-text="moveRef"></span></h3>
+      <button type="button" @click="moveOpen = false" class="p-1 text-light-on-surface-muted hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+    <form method="post" :action="moveAction" class="space-y-gutter-sm">
+      {% csrf_token %}
+      <div class="space-y-1">
+        <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Destination</label>
+        <select name="target_group_id" class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+          <option value="">Détacher dans un nouveau groupe autonome</option>
+          {% for g in groups %}
+          <option value="{{ g.pk }}">{{ g.name }} ({{ g.suggestion_count }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="space-y-1">
+        <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Nom du nouveau groupe (si détachement)</label>
+        <input type="text" name="new_group_name" placeholder="Optionnel…"
+               class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+      </div>
+      <p class="font-body text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        Cette action verrouille la suggestion (<span class="font-mono">is_manual_override=True</span>) afin qu'elle soit protégée lors des prochains regroupements automatiques.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" @click="moveOpen = false" class="px-3 py-1.5 rounded-control border border-light-border dark:border-dark-border text-body-sm">Annuler</button>
+        <button type="submit" class="px-4 py-1.5 rounded-control bg-light-primary dark:bg-dark-primary text-white font-label text-label-lg">Confirmer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+</div>
+{% endblock %}

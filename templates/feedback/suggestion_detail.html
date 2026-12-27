@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+{% block title %}{{ suggestion.reference_code }} — Détail{% endblock %}
+{% block page_title %}Suggestion {{ suggestion.reference_code }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-2">
+  <a href="{% url 'feedback:list' %}" class="inline-flex items-center gap-1 font-label text-label-lg text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:text-light-primary dark:hover:text-dark-primary-hover">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+    Retour aux suggestions
+  </a>
+  <div class="flex items-center gap-2">
+    <span class="font-mono text-mono-sm px-2.5 py-1 rounded-chip bg-light-elevated dark:bg-dark-elevated border border-light-border dark:border-dark-border">{{ suggestion.reference_code }}</span>
+    <span class="px-2.5 py-1 rounded-full font-mono text-[12px]
+      {% if suggestion.status == 'REALISE' %}bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint
+      {% elif suggestion.status == 'RETENU' %}bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint
+      {% elif suggestion.status == 'ETUDIE' %}bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint
+      {% else %}bg-light-neutral-tint dark:bg-dark-neutral-tint text-light-on-neutral-tint dark:text-dark-on-neutral-tint{% endif %}">
+      {{ suggestion.get_status_display }}
+    </span>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-md min-w-0">
+  <!-- Main Column -->
+  <div class="xl:col-span-8 space-y-gutter-md min-w-0">
+    <!-- Original Immutable Suggestion Card -->
+    <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-gutter-md sm:p-gutter-lg space-y-gutter-md dark:shadow-sheen overflow-hidden">
+      <div class="flex flex-wrap items-start justify-between gap-gutter-md">
+        <div class="space-y-1 flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-chip font-label text-[11px] border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">{{ suggestion.theme.name }}</span>
+            {% if suggestion.is_manual_override %}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-chip bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint font-mono text-[11px]">
+              <span class="material-symbols-outlined text-[13px]">lock</span> Groupe verrouillé
+            </span>
+            {% endif %}
+          </div>
+          <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">{{ suggestion.original_title }}</h2>
+          <div class="font-mono text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            Soumise le {{ suggestion.created_at|date:"d/m/Y à H:i" }} · Par {{ display_author }}
+          </div>
+        </div>
+        {% include "feedback/partials/vote_button.html" with suggestion=suggestion has_voted=has_voted size="lg" %}
+      </div>
+
+      <div class="p-gutter-md rounded-control bg-light-elevated dark:bg-dark-elevated border border-light-border dark:border-dark-border">
+        <div class="font-label text-[10px] uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted mb-1.5">Texte original immuable</div>
+        <p class="font-body text-body-md leading-relaxed text-light-on-surface dark:text-dark-on-surface whitespace-pre-line">{{ suggestion.original_description }}</p>
+      </div>
+
+      {% if suggestion.keywords %}
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted mr-1">Mots-clés :</span>
+        {% for kw in suggestion.keywords %}
+        <span class="px-2 py-0.5 rounded-chip bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint font-mono text-mono-sm">{{ kw }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if suggestion.group %}
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-gutter-sm border-t border-light-border dark:border-dark-border">
+        <div class="text-body-sm">
+          <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">Groupe intelligent :</span>
+          <a href="{% url 'feedback:groups' %}#group-{{ suggestion.group.pk }}" class="font-label font-semibold text-light-primary dark:text-dark-primary-hover hover:underline ml-1">{{ suggestion.group.name }}</a>
+        </div>
+        <span class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ suggestion.group.suggestion_count }} suggestions · {{ suggestion.group.total_votes }} votes</span>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Chronological Workflow Timeline -->
+    <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-md dark:shadow-sheen">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-headline text-headline-md">Chronologie du workflow</h3>
+        <span class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">Reçu → Étudié → Retenu → Réalisé</span>
+      </div>
+
+      <!-- Visual 4-Step Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="p-2 rounded-control border text-center {% if suggestion.status in 'RECU,ETUDIE,RETENU,REALISE' %}border-light-primary dark:border-dark-primary bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint{% else %}border-light-border dark:border-dark-border{% endif %}">
+          <div class="font-mono text-[11px] font-semibold">1. Reçu</div>
+          <div class="font-mono text-[10px] opacity-80">{{ suggestion.created_at|date:"d/m/y" }}</div>
+        </div>
+        <div class="p-2 rounded-control border text-center {% if suggestion.studied_at or suggestion.status in 'ETUDIE,RETENU,REALISE' %}border-light-warning dark:border-warning bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint{% else %}border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted{% endif %}">
+          <div class="font-mono text-[11px] font-semibold">2. Étudié</div>
+          <div class="font-mono text-[10px] opacity-80">{% if suggestion.studied_at %}{{ suggestion.studied_at|date:"d/m/y" }}{% else %}—{% endif %}</div>
+        </div>
+        <div class="p-2 rounded-control border text-center {% if suggestion.accepted_at or suggestion.status in 'RETENU,REALISE' %}border-light-info dark:border-info bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint{% else %}border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted{% endif %}">
+          <div class="font-mono text-[11px] font-semibold">3. Retenu</div>
+          <div class="font-mono text-[10px] opacity-80">{% if suggestion.accepted_at %}{{ suggestion.accepted_at|date:"d/m/y" }}{% else %}—{% endif %}</div>
+        </div>
+        <div class="p-2 rounded-control border text-center {% if suggestion.implemented_at or suggestion.status == 'REALISE' %}border-light-success dark:border-success bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint{% else %}border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted{% endif %}">
+          <div class="font-mono text-[11px] font-semibold">4. Réalisé</div>
+          <div class="font-mono text-[10px] opacity-80">{% if suggestion.implemented_at %}{{ suggestion.implemented_at|date:"d/m/y" }}{% else %}—{% endif %}</div>
+        </div>
+      </div>
+
+      {% if user.is_hr_or_admin %}
+      <form method="post" action="{% url 'feedback:change_status' suggestion.pk %}" class="p-gutter-md rounded-control bg-light-elevated dark:bg-dark-elevated border border-light-border dark:border-dark-border space-y-gutter-sm">
+        {% csrf_token %}
+        <div class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Transition de statut (RH / Admin)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm">
+          <select name="new_status" class="sm:col-span-3 px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-body-sm">
+            {% for code, label in statuses %}
+            <option value="{{ code }}" {% if suggestion.status == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="comment" placeholder="Commentaire de décision (optionnel)..."
+                 class="sm:col-span-6 px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-body-sm">
+          <button type="submit" class="sm:col-span-3 px-3 py-2 rounded-control bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-white font-label text-label-lg">
+            Mettre à jour
+          </button>
+        </div>
+      </form>
+      {% endif %}
+
+      <ol class="relative border-l border-light-border dark:border-dark-border ml-3 space-y-gutter-md">
+        {% for item in history %}
+        <li class="ml-5">
+          <span class="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full bg-light-primary dark:bg-dark-primary ring-4 ring-light-surface dark:ring-dark-surface"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-label text-label-lg">
+              {% if item.previous_status %}{{ item.get_previous_status_display }} → {% endif %}{{ item.get_new_status_display }}
+            </span>
+            <span class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ item.changed_at|date:"d/m/Y à H:i" }}</span>
+            {% if item.changed_by %}
+              {% if suggestion.is_anonymous and not item.previous_status and not user.is_hr_or_admin and user.pk != suggestion.author_id %}
+                <span class="font-body text-[12px] text-light-on-surface-secondary dark:text-dark-on-surface-secondary">· Employé anonyme</span>
+              {% else %}
+                <span class="font-body text-[12px] text-light-on-surface-secondary dark:text-dark-on-surface-secondary">· {{ item.changed_by.get_full_name|default:item.changed_by.username }}</span>
+              {% endif %}
+            {% endif %}
+          </div>
+          {% if item.comment %}
+          <p class="font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary mt-0.5">{{ item.comment }}</p>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <!-- Similar Suggestions (pgvector CosineDistance) -->
+    <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-sm dark:shadow-sheen">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline text-headline-md">Suggestions similaires</h3>
+        <span class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">pgvector · distance cosinus</span>
+      </div>
+      {% if similar_items %}
+      <div class="divide-y divide-light-border dark:divide-dark-border">
+        {% for entry in similar_items %}
+        <a href="{% url 'feedback:detail' entry.suggestion.pk %}" class="py-2.5 flex items-start justify-between gap-gutter-md hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60 px-2 -mx-2 rounded-control transition-colors">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[12px] font-semibold text-light-primary dark:text-dark-primary-hover">{{ entry.suggestion.reference_code }}</span>
+              <span class="font-label text-body-sm font-medium truncate">{{ entry.suggestion.original_title }}</span>
+            </div>
+            <div class="font-body text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">{{ entry.suggestion.theme.name }} · {{ entry.suggestion.vote_count }} vote{{ entry.suggestion.vote_count|pluralize }}</div>
+          </div>
+          <span class="shrink-0 px-2 py-0.5 rounded-chip bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint font-mono text-[11px] tabular-nums">
+            {{ entry.similarity_pct|floatformat:1 }}%
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Aucune suggestion similaire calculée pour le moment (vecteur sémantique en attente).</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Right Metadata Column -->
+  <div class="xl:col-span-4 space-y-gutter-md min-w-0">
+    <!-- AI Sentiment Card -->
+    <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-sm dark:shadow-sheen overflow-hidden min-w-0">
+      <h3 class="font-headline text-title-sm">Analyse de sentiment IA</h3>
+      {% with sa=suggestion.sentiment_analysis %}
+      {% if sa %}
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full font-mono text-mono-sm font-semibold
+            {% if sa.label == 'POSITIF' %}bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint
+            {% elif sa.label == 'NEGATIF' %}bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint
+            {% else %}bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint{% endif %}">
+            {{ sa.get_label_display }}
+          </span>
+          <span class="font-mono text-mono-md tabular-nums font-semibold">{{ sa.confidence_pct|floatformat:1 }}%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-light-elevated dark:bg-dark-elevated overflow-hidden">
+          <div class="h-full rounded-full {% if sa.label == 'POSITIF' %}bg-light-success dark:bg-success{% elif sa.label == 'NEGATIF' %}bg-light-danger dark:bg-danger{% else %}bg-light-warning dark:bg-warning{% endif %}"
+               style="width: {{ sa.confidence_pct|stringformat:'f' }}%"></div>
+        </div>
+
+        {% if user.is_hr_or_admin %}
+        <div class="pt-2 border-t border-light-border dark:border-dark-border space-y-1 text-[12px]">
+          <div class="flex justify-between gap-2"><span class="text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0 whitespace-nowrap">Modèle :</span><span class="font-mono text-[10px] text-right break-words min-w-0">{{ sa.model_name }}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0 whitespace-nowrap">Analysé le :</span><span class="font-mono text-[11px] whitespace-nowrap">{{ sa.analyzed_at|date:"d/m/Y H:i" }}</span></div>
+          {% if sa.raw_probabilities.buckets %}
+          <div class="pt-1 space-y-1">
+            <div class="font-label text-[10px] uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Probabilités agrégées (5★ → 3 classes)</div>
+            <div class="grid grid-cols-3 gap-1 font-mono text-[11px] text-center">
+              <div class="p-1 rounded-chip bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint">Nég. {{ sa.raw_probabilities.buckets.NEGATIF|floatformat:2 }}</div>
+              <div class="p-1 rounded-chip bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint">Neu. {{ sa.raw_probabilities.buckets.NEUTRE|floatformat:2 }}</div>
+              <div class="p-1 rounded-chip bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint">Pos. {{ sa.raw_probabilities.buckets.POSITIF|floatformat:2 }}</div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% else %}
+        <p class="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">Analyse en cours…</p>
+      {% endif %}
+      {% endwith %}
+
+      <div class="p-2.5 rounded-control bg-light-warning-tint/60 dark:bg-dark-warning-tint/60 border border-light-border dark:border-dark-border text-[11px] text-light-on-warning-tint dark:text-dark-on-warning-tint">
+        <strong>Analyse IA indicative</strong> — ne constitue pas une validation humaine.
+      </div>
+    </section>
+
+    <!-- Priority Score Breakdown Card -->
+    <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-sm dark:shadow-sheen overflow-hidden min-w-0">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-headline text-title-sm">Calcul de priorité</h3>
+        <span class="px-2 py-0.5 rounded-chip font-mono text-[11px] shrink-0
+          {% if suggestion.priority_level == 'CRITIQUE' %}bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint
+          {% elif suggestion.priority_level == 'ELEVEE' %}bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint
+          {% elif suggestion.priority_level == 'MOYENNE' %}bg-light-info-tint dark:bg-dark-info-tint text-light-on-info-tint dark:text-dark-on-info-tint
+          {% else %}bg-light-neutral-tint dark:bg-dark-neutral-tint text-light-on-neutral-tint dark:text-dark-on-neutral-tint{% endif %}">
+          {{ suggestion.get_priority_level_display }}
+        </span>
+      </div>
+      <div class="font-mono text-mono-kpi tabular-nums text-light-primary dark:text-dark-primary-hover">
+        {{ suggestion.priority_score|floatformat:2 }}<span class="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"> / 100</span>
+      </div>
+      {% with pc=suggestion.priority_calculation %}
+      {% if pc %}
+      {% if pc.is_completed_frozen %}
+      <div class="text-[11px] font-mono px-2 py-1 rounded-chip bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint">
+        Réalisée : ancienneté figée à {{ pc.raw_age_days|floatformat:1 }} j
+      </div>
+      {% endif %}
+      <div class="overflow-x-auto -mx-1 px-1">
+        <table class="w-full text-[12px] border-t border-light-border dark:border-dark-border">
+          <thead>
+            <tr class="text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              <th class="py-1.5 pr-2 text-left font-label">Critère</th>
+              <th class="py-1.5 px-1.5 text-right font-label whitespace-nowrap">Brut</th>
+              <th class="py-1.5 px-1.5 text-right font-label whitespace-nowrap">Norm.</th>
+              <th class="py-1.5 pl-1.5 text-right font-label whitespace-nowrap">Pondéré</th>
+            </tr>
+          </thead>
+          <tbody class="font-mono tabular-nums divide-y divide-light-border dark:divide-dark-border">
+            <tr>
+              <td class="py-1.5 pr-2 font-body">
+                <div class="leading-tight">Votes</div>
+                <div class="font-mono text-[10px] text-light-on-surface-muted dark:text-dark-on-surface-muted">× {{ pc.vote_weight|floatformat:2 }}</div>
+              </td>
+              <td class="py-1.5 px-1.5 text-right whitespace-nowrap">{{ pc.raw_votes }}</td>
+              <td class="py-1.5 px-1.5 text-right whitespace-nowrap">{{ pc.norm_votes|floatformat:1 }}</td>
+              <td class="py-1.5 pl-1.5 text-right font-semibold whitespace-nowrap">{{ pc.weighted_votes|floatformat:2 }}</td>
+            </tr>
+            <tr>
+              <td class="py-1.5 pr-2 font-body">
+                <div class="leading-tight">Ancienneté</div>
+                <div class="font-mono text-[10px] text-light-on-surface-muted dark:text-dark-on-surface-muted">× {{ pc.age_weight|floatformat:2 }}</div>
+              </td>
+              <td class="py-1.5 px-1.5 text-right whitespace-nowrap">{{ pc.raw_age_days|floatformat:1 }} j</td>
+              <td class="py-1.5 px-1.5 text-right whitespace-nowrap">{{ pc.norm_age|floatformat:1 }}</td>
+              <td class="py-1.5 pl-1.5 text-right font-semibold whitespace-nowrap">{{ pc.weighted_age|floatformat:2 }}</td>
+            </tr>
+            <tr>
+              <td class="py-1.5 pr-2 font-body">
+                <div class="leading-tight">Thème</div>
+                <div class="font-mono text-[10px] text-light-on-surface-muted dark:text-dark-on-surface-muted">× {{ pc.theme_weight|floatformat:2 }}</div>
+              </td>
+              <td class="py-1.5 px-1.5 text-right whitespace-nowrap">{{ pc.raw_theme_frequency }}</td>
+              <td class="py-1.5 px-1.5 text-right whitespace-nowrap">{{ pc.norm_theme|floatformat:1 }}</td>
+              <td class="py-1.5 pl-1.5 text-right font-semibold whitespace-nowrap">{{ pc.weighted_theme|floatformat:2 }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+      {% endwith %}
+    </section>
+
+    <!-- HR/Admin Manual Group Override -->
+    {% if user.is_hr_or_admin %}
+    <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-sm dark:shadow-sheen">
+      <h3 class="font-headline text-title-sm">Affectation manuelle de groupe</h3>
+      <form method="post" action="{% url 'feedback:move_group' suggestion.pk %}" class="space-y-2">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <select name="target_group_id" class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+          <option value="">Détacher dans un nouveau groupe…</option>
+          {% for grp in all_groups %}
+          <option value="{{ grp.pk }}" {% if suggestion.group_id == grp.pk %}selected{% endif %}>{{ grp.name }} ({{ grp.suggestion_count }})</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="new_group_name" placeholder="Nom si nouveau groupe (optionnel)"
+               class="w-full px-3 py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+        <button type="submit" class="w-full px-3 py-2 rounded-control bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint font-label text-label-lg hover:opacity-90">
+          Déplacer & verrouiller
+        </button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

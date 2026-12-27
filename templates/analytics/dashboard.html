@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<!-- KPI Bento Grid (100% dynamic from PostgreSQL) -->
+<section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-gutter-md">
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Total suggestions</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">{{ kpis.total }}</div>
+    <div class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted mt-1">{{ kpis.zero_vote_count }} à 0 vote (classées)</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Total des votes</div>
+    <div class="font-mono text-mono-kpi tabular-nums text-light-primary dark:text-dark-primary-hover mt-1">{{ kpis.total_votes }}</div>
+    <div class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted mt-1">Priorité moy. {{ kpis.avg_priority }}</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Taux de réalisation</div>
+    <div class="font-mono text-mono-kpi tabular-nums text-light-success dark:text-success mt-1">{{ kpis.realization_rate }}%</div>
+    <div class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted mt-1">{{ kpis.realisees }} / {{ kpis.total }} réalisées</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Délai moyen global</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">
+      {% if kpis.avg_processing_days is not None %}{{ kpis.avg_processing_days }}<span class="text-body-sm font-normal text-light-on-surface-muted"> j</span>{% else %}—{% endif %}
+    </div>
+    <div class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted mt-1">Reçu → Réalisé</div>
+  </div>
+</section>
+
+<!-- Status KPI Strip -->
+<section class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm">
+  <a href="{% url 'feedback:list' %}?status=RECU" class="rounded-control border border-light-border dark:border-dark-border bg-light-neutral-tint dark:bg-dark-neutral-tint px-gutter-md py-gutter-sm flex items-center justify-between">
+    <span class="font-label text-label-lg text-light-on-neutral-tint dark:text-dark-on-neutral-tint">Reçues</span>
+    <span class="font-mono text-headline-md font-bold tabular-nums text-light-on-neutral-tint dark:text-dark-on-neutral-tint">{{ kpis.recues }}</span>
+  </a>
+  <a href="{% url 'feedback:list' %}?status=ETUDIE" class="rounded-control border border-light-border dark:border-dark-border bg-light-warning-tint dark:bg-dark-warning-tint px-gutter-md py-gutter-sm flex items-center justify-between">
+    <span class="font-label text-label-lg text-light-on-warning-tint dark:text-dark-on-warning-tint">Étudiées</span>
+    <span class="font-mono text-headline-md font-bold tabular-nums text-light-on-warning-tint dark:text-dark-on-warning-tint">{{ kpis.etudiees }}</span>
+  </a>
+  <a href="{% url 'feedback:list' %}?status=RETENU" class="rounded-control border border-light-border dark:border-dark-border bg-light-info-tint dark:bg-dark-info-tint px-gutter-md py-gutter-sm flex items-center justify-between">
+    <span class="font-label text-label-lg text-light-on-info-tint dark:text-dark-on-info-tint">Retenues</span>
+    <span class="font-mono text-headline-md font-bold tabular-nums text-light-on-info-tint dark:text-dark-on-info-tint">{{ kpis.retenues }}</span>
+  </a>
+  <a href="{% url 'feedback:list' %}?status=REALISE" class="rounded-control border border-light-border dark:border-dark-border bg-light-success-tint dark:bg-dark-success-tint px-gutter-md py-gutter-sm flex items-center justify-between">
+    <span class="font-label text-label-lg text-light-on-success-tint dark:text-dark-on-success-tint">Réalisées</span>
+    <span class="font-mono text-headline-md font-bold tabular-nums text-light-on-success-tint dark:text-dark-on-success-tint">{{ kpis.realisees }}</span>
+  </a>
+</section>
+
+<!-- 6 Interactive Chart.js Cards -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md min-w-0">
+  <!-- 1. Sentiment Distribution -->
+  <div class="lg:col-span-4 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <h2 class="font-headline text-title-sm mb-3">Répartition des sentiments</h2>
+    <div class="h-60 relative"><canvas id="chart-sentiment"></canvas></div>
+  </div>
+  <!-- 3. Monthly Evolution -->
+  <div class="lg:col-span-8 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <h2 class="font-headline text-title-sm mb-3">Évolution mensuelle des soumissions</h2>
+    <div class="h-60 relative"><canvas id="chart-monthly"></canvas></div>
+  </div>
+  <!-- 2. Suggestions by Theme -->
+  <div class="lg:col-span-6 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <h2 class="font-headline text-title-sm mb-3">Suggestions par thème</h2>
+    <div class="h-64 relative"><canvas id="chart-theme"></canvas></div>
+  </div>
+  <!-- 6. Processing Delay by Theme -->
+  <div class="lg:col-span-6 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <h2 class="font-headline text-title-sm mb-3">Délai moyen de traitement par thème (jours)</h2>
+    <div class="h-64 relative"><canvas id="chart-delay"></canvas></div>
+  </div>
+  <!-- 4. Status Distribution -->
+  <div class="lg:col-span-6 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <h2 class="font-headline text-title-sm mb-3">Répartition par statut</h2>
+    <div class="h-56 relative"><canvas id="chart-status"></canvas></div>
+  </div>
+  <!-- 5. Priority Distribution -->
+  <div class="lg:col-span-6 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <h2 class="font-headline text-title-sm mb-3">Distribution des priorités</h2>
+    <div class="h-56 relative"><canvas id="chart-priority"></canvas></div>
+  </div>
+</section>
+
+<!-- Bottom Row: Top Themes & Priority Highlights -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+  <div class="lg:col-span-5 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-sm dark:shadow-sheen">
+    <h2 class="font-headline text-title-sm">Thèmes les plus populaires</h2>
+    <div class="divide-y divide-light-border dark:divide-dark-border">
+      {% for t in kpis.top_themes %}
+      <a href="{% url 'feedback:list' %}?theme={{ t.pk }}" class="py-2 flex items-center justify-between hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60 px-2 -mx-2 rounded-control">
+        <span class="flex items-center gap-2 font-label text-body-sm">
+          <span class="w-2.5 h-2.5 rounded-full" style="background-color: {{ t.color }}"></span>
+          {{ t.name }}
+        </span>
+        <span class="font-mono text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">{{ t.cnt }} sugg. · {{ t.votes|default:0 }} votes</span>
+      </a>
+      {% empty %}
+      <p class="py-4 text-body-sm text-light-on-surface-muted">Aucune donnée disponible.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="lg:col-span-7 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-sm dark:shadow-sheen">
+    <div class="flex items-center justify-between">
+      <h2 class="font-headline text-title-sm">Priorités en cours</h2>
+      <a href="{% url 'feedback:priorities' %}" class="font-mono text-[12px] text-light-primary dark:text-dark-primary-hover hover:underline">Voir le classement →</a>
+    </div>
+    <div class="divide-y divide-light-border dark:divide-dark-border">
+      {% for s in top_priorities %}
+      <a href="{% url 'feedback:detail' s.pk %}" class="py-2 flex items-center justify-between gap-3 hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60 px-2 -mx-2 rounded-control">
+        <div class="min-w-0">
+          <span class="font-mono text-[12px] font-semibold text-light-primary dark:text-dark-primary-hover">{{ s.reference_code }}</span>
+          <span class="font-label text-body-sm ml-1">{{ s.original_title }}</span>
+        </div>
+        <div class="shrink-0 flex items-center gap-2 font-mono text-[12px] tabular-nums">
+          <span class="text-light-on-surface-muted">{{ s.vote_count }} ▲</span>
+          <span class="px-2 py-0.5 rounded-chip bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint font-semibold">{{ s.priority_score|floatformat:1 }}</span>
+        </div>
+      </a>
+      {% empty %}
+      <p class="py-4 text-body-sm text-light-on-surface-muted">Aucune suggestion en cours.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var chartInstances = [];
+  var cachedData = null;
+
+  function themeColors() {
+    var dark = document.documentElement.classList.contains('dark');
+    return {
+      text: dark ? '#A1A1AA' : '#475569',
+      grid: dark ? '#242429' : '#E2E8F0',
+      primary: dark ? '#6366F1' : '#2563EB',
+      primaryFill: dark ? 'rgba(99, 102, 241, 0.18)' : 'rgba(37, 99, 235, 0.14)',
+      success: dark ? '#10B981' : '#059669',
+      warning: dark ? '#F59E0B' : '#D97706',
+      danger: dark ? '#F43F5E' : '#E11D48',
+      info: dark ? '#06B6D4' : '#0891B2',
+      neutral: dark ? '#94A3B8' : '#64748B',
+    };
+  }
+
+  function renderCharts(data) {
+    chartInstances.forEach(function (c) { c.destroy(); });
+    chartInstances = [];
+    var c = themeColors();
+    Chart.defaults.color = c.text;
+    Chart.defaults.font.family = '"Inter", sans-serif';
+
+    var commonScale = {
+      grid: { color: c.grid },
+      ticks: { color: c.text, font: { size: 11 } },
+    };
+
+    // 1. Sentiment Doughnut
+    chartInstances.push(new Chart(document.getElementById('chart-sentiment'), {
+      type: 'doughnut',
+      data: {
+        labels: data.sentiment_distribution.labels,
+        datasets: [{
+          data: data.sentiment_distribution.values,
+          backgroundColor: [c.success, c.warning, c.danger],
+          borderWidth: 0,
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    }));
+
+    // 2. Suggestions by Theme (Bar)
+    chartInstances.push(new Chart(document.getElementById('chart-theme'), {
+      type: 'bar',
+      data: {
+        labels: data.suggestions_by_theme.labels,
+        datasets: [{
+          label: 'Suggestions',
+          data: data.suggestions_by_theme.values,
+          backgroundColor: c.primary,
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { display: false }, ticks: { color: c.text, font: { size: 10 }, maxRotation: 35 } }, y: commonScale }
+      }
+    }));
+
+    // 3. Monthly Evolution (Line)
+    chartInstances.push(new Chart(document.getElementById('chart-monthly'), {
+      type: 'line',
+      data: {
+        labels: data.monthly_evolution.labels,
+        datasets: [{
+          label: 'Soumissions',
+          data: data.monthly_evolution.values,
+          borderColor: c.primary,
+          backgroundColor: c.primaryFill,
+          fill: true,
+          tension: 0.35,
+          pointRadius: 3,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { display: false }, ticks: { color: c.text } }, y: commonScale }
+      }
+    }));
+
+    // 4. Status Distribution (Doughnut)
+    chartInstances.push(new Chart(document.getElementById('chart-status'), {
+      type: 'doughnut',
+      data: {
+        labels: data.status_distribution.labels,
+        datasets: [{
+          data: data.status_distribution.values,
+          backgroundColor: [c.neutral, c.warning, c.info, c.success],
+          borderWidth: 0,
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    }));
+
+    // 5. Priority Distribution (Bar)
+    chartInstances.push(new Chart(document.getElementById('chart-priority'), {
+      type: 'bar',
+      data: {
+        labels: data.priority_distribution.labels,
+        datasets: [{
+          label: 'Suggestions',
+          data: data.priority_distribution.values,
+          backgroundColor: [c.danger, c.warning, c.info, c.neutral],
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { display: false }, ticks: { color: c.text } }, y: commonScale }
+      }
+    }));
+
+    // 6. Average Processing Delay by Theme (Horizontal Bar)
+    chartInstances.push(new Chart(document.getElementById('chart-delay'), {
+      type: 'bar',
+      data: {
+        labels: data.processing_delay_by_theme.labels,
+        datasets: [{
+          label: 'Jours',
+          data: data.processing_delay_by_theme.values,
+          backgroundColor: c.info,
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: commonScale, y: { grid: { display: false }, ticks: { color: c.text, font: { size: 10 } } } }
+      }
+    }));
+  }
+
+  fetch("{% url 'analytics:charts_api' %}")
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+      cachedData = data;
+      renderCharts(data);
+    });
+
+  window.addEventListener('theme-changed', function () {
+    if (cachedData) renderCharts(cachedData);
+  });
+})();
+</script>
+{% endblock %}

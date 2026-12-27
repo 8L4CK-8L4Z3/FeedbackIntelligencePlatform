@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: fip_db
+          POSTGRES_USER: fip_user
+          POSTGRES_PASSWORD: fip_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U fip_user -d fip_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db
+      AI_MOCK_MODE: "True"
+      CELERY_TASK_ALWAYS_EAGER: "True"
+      SECRET_KEY: ci-test-secret-key
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install WeasyPrint system dependencies & French fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 \
+            libffi-dev shared-mime-info fonts-dejavu-core fonts-liberation
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12 & sync dependencies
+        run: uv sync --frozen --python 3.12
+
+      - name: Lint with Ruff
+        run: uv run ruff check apps ai_engine config tests
+
+      - name: Verify no CUDA wheels in uv.lock
+        run: "! grep -iE 'nvidia|cuda' uv.lock"
+
+      - name: Build Tailwind CSS & collect static files
+        run: |
+          uv run python manage.py tailwind build
+          uv run python manage.py collectstatic --noinput
+
+      - name: Run Django system checks
+        run: uv run python manage.py check
+
+      - name: Run pytest suite
+        run: uv run pytest -v

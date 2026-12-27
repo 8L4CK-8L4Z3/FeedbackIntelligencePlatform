@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block page_title %}Administration{% endblock %}
+
+{% block content %}
+<!-- Priority Formula & AI Threshold Configuration -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-md dark:shadow-sheen">
+  <div class="flex flex-wrap items-start justify-between gap-gutter-sm">
+    <div>
+      <h2 class="font-headline text-headline-md">Paramètres IA & pondération des priorités</h2>
+      <p class="font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+        La somme des poids (votes + ancienneté + fréquence du thème) doit être exactement égale à <span class="font-mono">1.00</span>.
+      </p>
+    </div>
+    <span class="font-mono text-mono-sm px-2.5 py-1 rounded-chip bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint">
+      Mis à jour : {{ config.updated_at|date:"d/m/Y H:i" }}
+    </span>
+  </div>
+
+  <form method="post" action="{% url 'accounts:update_priority_config' %}"
+        class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-gutter-sm items-end"
+        x-data="{ v: {{ config.vote_weight|stringformat:'f' }}, a: {{ config.age_weight|stringformat:'f' }}, t: {{ config.theme_weight|stringformat:'f' }} }">
+    {% csrf_token %}
+    <div class="xl:col-span-2 space-y-1">
+      <label class="block font-label text-label-sm uppercase whitespace-nowrap text-light-on-surface-muted dark:text-dark-on-surface-muted">Votes (w_v)</label>
+      <input type="number" step="0.01" min="0" max="1" name="vote_weight" x-model.number="v" required
+             class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-mono-md tabular-nums">
+    </div>
+    <div class="xl:col-span-2 space-y-1">
+      <label class="block font-label text-label-sm uppercase whitespace-nowrap text-light-on-surface-muted dark:text-dark-on-surface-muted">Ancienneté (w_a)</label>
+      <input type="number" step="0.01" min="0" max="1" name="age_weight" x-model.number="a" required
+             class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-mono-md tabular-nums">
+    </div>
+    <div class="xl:col-span-2 space-y-1">
+      <label class="block font-label text-label-sm uppercase whitespace-nowrap text-light-on-surface-muted dark:text-dark-on-surface-muted">Thème (w_t)</label>
+      <input type="number" step="0.01" min="0" max="1" name="theme_weight" x-model.number="t" required
+             class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-mono-md tabular-nums">
+    </div>
+    <div class="xl:col-span-3 space-y-1">
+      <label class="block font-label text-label-sm uppercase whitespace-nowrap text-light-on-surface-muted dark:text-dark-on-surface-muted">Seuil similarité IA</label>
+      <input type="number" step="0.01" min="0.10" max="0.99" name="similarity_threshold" value="{{ config.similarity_threshold|stringformat:'f' }}" required
+             class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-mono-md tabular-nums">
+    </div>
+    <div class="sm:col-span-2 xl:col-span-3 flex flex-col gap-1">
+      <div class="font-mono text-[11px]"
+           :class="Math.abs((v + a + t) - 1) < 0.005 ? 'text-light-success dark:text-success' : 'text-light-danger dark:text-danger'">
+        Somme : <span x-text="(v + a + t).toFixed(2)"></span>
+      </div>
+      <button type="submit"
+              class="px-gutter-md py-2 rounded-control bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-white font-label text-label-lg whitespace-nowrap transition-colors">
+        Enregistrer & recalculer
+      </button>
+    </div>
+  </form>
+</section>
+
+<!-- Themes Management -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad space-y-gutter-md dark:shadow-sheen">
+  <h2 class="font-headline text-headline-md">Gestion des thèmes ({{ themes|length }})</h2>
+
+  <form method="post" action="{% url 'accounts:create_theme' %}" class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end pb-gutter-md border-b border-light-border dark:border-dark-border">
+    {% csrf_token %}
+    <div class="md:col-span-3 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Nouveau thème</label>
+      <input type="text" name="name" required placeholder="Ex. Mobilité durable"
+             class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+    </div>
+    <div class="md:col-span-5 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Description</label>
+      <input type="text" name="description" placeholder="Périmètre du thème..."
+             class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+    </div>
+    <div class="md:col-span-2 space-y-1">
+      <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Couleur</label>
+      <input type="color" name="color" value="#6366F1"
+             class="w-full h-9 p-0.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated cursor-pointer">
+      <input type="hidden" name="is_active" value="on">
+    </div>
+    <div class="md:col-span-2">
+      <button type="submit" class="w-full px-3 py-2 rounded-control bg-light-primary dark:bg-dark-primary text-white font-label text-label-lg">
+        Ajouter
+      </button>
+    </div>
+  </form>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+    {% for theme in themes %}
+    <div class="p-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ theme.color }}"></span>
+          <span class="font-label text-label-lg truncate {% if not theme.is_active %}line-through opacity-60{% endif %}">{{ theme.name }}</span>
+        </div>
+        <p class="font-body text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5 line-clamp-2">{{ theme.description }}</p>
+      </div>
+      <form method="post" action="{% url 'accounts:toggle_theme' theme.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="px-2 py-1 rounded-chip font-mono text-[11px] border border-light-border dark:border-dark-border {% if theme.is_active %}bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint{% else %}bg-light-neutral-tint dark:bg-dark-neutral-tint text-light-on-neutral-tint dark:text-dark-on-neutral-tint{% endif %}">
+          {% if theme.is_active %}Actif{% else %}Inactif{% endif %}
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Users & Roles Management -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-x-auto dark:shadow-sheen">
+  <div class="p-card-pad border-b border-light-border dark:border-dark-border">
+    <h2 class="font-headline text-headline-md">Utilisateurs & rôles ({{ users|length }})</h2>
+  </div>
+  <table class="w-full text-left border-collapse">
+    <thead>
+      <tr class="border-b border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Matricule</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Collaborateur</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Département</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Rôle & statut</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-border dark:divide-dark-border">
+      {% for u in users %}
+      <tr class="hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60">
+        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm whitespace-nowrap">{{ u.employee_code }}</td>
+        <td class="px-gutter-md py-gutter-sm">
+          <div class="font-label text-label-lg">{{ u.get_full_name|default:u.username }}</div>
+          <div class="font-mono text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ u.username }} · {{ u.email|default:"—" }}</div>
+        </td>
+        <td class="px-gutter-md py-gutter-sm text-body-sm">{{ u.department }}</td>
+        <td class="px-gutter-md py-gutter-sm">
+          <form method="post" action="{% url 'accounts:update_user_role' u.pk %}" class="flex flex-wrap items-center gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="department" value="{{ u.department }}">
+            <select name="role" class="px-2 py-1 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+              {% for code, label in roles %}
+              <option value="{{ code }}" {% if u.role == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <label class="inline-flex items-center gap-1 text-[12px]">
+              <input type="checkbox" name="is_active" {% if u.is_active %}checked{% endif %} class="rounded-chip">
+              Actif
+            </label>
+            <button type="submit" class="px-2.5 py-1 rounded-control bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint font-label text-[12px] hover:opacity-85">
+              Enregistrer
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,313 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Feedback Intelligence Platform{% endblock %} — PulseRH</title>
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="{% static 'images/expressive-pulse-light.svg' %}">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('pulserh_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = saved === 'dark' || (!saved && prefersDark);
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+        }
+        var fav = document.getElementById('app-favicon');
+        if (fav) {
+          fav.setAttribute('href', isDark ? "{% static 'images/expressive-pulse-dark.svg' %}" : "{% static 'images/expressive-pulse-light.svg' %}");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
+  <script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      class="min-h-screen bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface font-body antialiased flex flex-col lg:flex-row"
+      x-data="appShell()"
+      @show-toast.window="addToast($event.detail)">
+
+  {% if user.is_authenticated %}
+  <!-- Mobile sidebar backdrop -->
+  <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false"
+       class="fixed inset-0 z-30 bg-black/50 lg:hidden"></div>
+
+  <!-- Left Navigation Rail -->
+  <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+         class="fixed lg:sticky lg:top-0 inset-y-0 left-0 z-40 w-64 shrink-0 bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col h-screen transition-transform duration-200 ease-out">
+    <!-- Brand -->
+    <div class="px-card-pad py-gutter-md border-b border-light-border dark:border-dark-border flex items-center justify-between">
+      <a href="{% url 'analytics:dashboard' %}" class="flex items-center gap-gutter-sm min-w-0">
+        <img src="{% static 'images/expressive-pulse-light.svg' %}" alt="PulseRH" class="w-9 h-9 shrink-0 block dark:hidden">
+        <img src="{% static 'images/expressive-pulse-dark.svg' %}" alt="PulseRH" class="w-9 h-9 shrink-0 hidden dark:block">
+        <div class="min-w-0">
+          <div class="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">PulseRH</div>
+          <div class="font-mono text-[10px] tracking-wider uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
+            {% if user.is_admin %}ADMINISTRATION{% elif user.is_hr_manager %}ESPACE RH{% else %}ESPACE EMPLOYÉ{% endif %}
+          </div>
+        </div>
+      </a>
+      <button type="button" @click="sidebarOpen = false" class="lg:hidden p-1 rounded-control text-light-on-surface-muted hover:bg-light-elevated dark:hover:bg-dark-elevated" aria-label="Fermer le menu">
+        <span class="material-symbols-outlined text-headline-md">close</span>
+      </button>
+    </div>
+
+    <!-- Main Navigation (8 required French labels) -->
+    <nav class="flex-1 overflow-y-auto p-gutter-md space-y-gutter-xs" aria-label="Navigation principale">
+      <div class="px-gutter-sm pb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Navigation</div>
+
+      <a href="{% url 'analytics:dashboard' %}"
+         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'dashboard' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'dashboard' %}text-light-primary dark:text-dark-primary-hover{% endif %}">dashboard</span>
+          <span>Tableau de bord</span>
+        </span>
+      </a>
+
+      <a href="{% url 'feedback:list' %}"
+         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'suggestions' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'suggestions' %}text-light-primary dark:text-dark-primary-hover{% endif %}">forum</span>
+          <span>Toutes les suggestions</span>
+        </span>
+        <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded-chip bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary tabular-nums">{{ sidebar_suggestion_count|default:0 }}</span>
+      </a>
+
+      <a href="{% url 'feedback:groups' %}"
+         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'groups' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'groups' %}text-light-primary dark:text-dark-primary-hover{% endif %}">hub</span>
+          <span>Groupes intelligents</span>
+        </span>
+      </a>
+
+      <a href="{% url 'feedback:sentiments' %}"
+         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'sentiments' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'sentiments' %}text-light-primary dark:text-dark-primary-hover{% endif %}">psychology</span>
+          <span>Analyse des sentiments</span>
+        </span>
+      </a>
+
+      <a href="{% url 'feedback:priorities' %}"
+         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'priorities' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'priorities' %}text-light-primary dark:text-dark-primary-hover{% endif %}">priority_high</span>
+          <span>Priorités</span>
+        </span>
+      </a>
+
+      <a href="{% url 'analytics:realizations' %}"
+         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'realizations' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'realizations' %}text-light-primary dark:text-dark-primary-hover{% endif %}">timeline</span>
+          <span>Suivi des réalisations</span>
+        </span>
+      </a>
+
+      {% if user.is_hr_or_admin %}
+      <div class="pt-gutter-sm px-gutter-sm pb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Pilotage</div>
+      <a href="{% url 'reporting:index' %}"
+         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'reports' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'reports' %}text-light-primary dark:text-dark-primary-hover{% endif %}">assessment</span>
+          <span>Rapports et exportations</span>
+        </span>
+      </a>
+      {% endif %}
+
+      {% if user.is_admin %}
+      <a href="{% url 'accounts:administration' %}"
+         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'admin' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'admin' %}text-light-primary dark:text-dark-primary-hover{% endif %}">admin_panel_settings</span>
+          <span>Administration</span>
+        </span>
+      </a>
+      {% endif %}
+    </nav>
+
+    <!-- User card + Scope callout -->
+    <div class="p-gutter-md border-t border-light-border dark:border-dark-border space-y-gutter-sm">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface truncate">{{ user.get_full_name|default:user.username }}</div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="font-mono text-[11px] text-light-primary dark:text-dark-primary-hover">{{ user.employee_code }}</span>
+            <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">·</span>
+            <span class="font-body text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">{{ user.get_role_display }}</span>
+          </div>
+        </div>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" title="Se déconnecter" class="p-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:text-light-danger dark:hover:text-danger transition-colors">
+            <span class="material-symbols-outlined text-[18px]">logout</span>
+          </button>
+        </form>
+      </div>
+      <div class="p-2.5 rounded-control bg-light-elevated dark:bg-dark-elevated border border-light-border dark:border-dark-border">
+        <div class="font-label text-[10px] uppercase tracking-wider text-light-primary dark:text-dark-primary-hover">Périmètre</div>
+        <p class="font-body text-[11px] leading-snug text-light-on-surface-secondary dark:text-dark-on-surface-secondary mt-0.5">
+          Amélioration collective et climat interne. Distinct du suivi RH individuel.
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden">
+    <!-- Topbar -->
+    <header class="sticky top-0 z-20 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur border-b border-light-border dark:border-dark-border px-gutter-md lg:px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0 flex-1">
+        <button type="button" @click="sidebarOpen = true" class="lg:hidden shrink-0 p-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated" aria-label="Ouvrir le menu">
+          <span class="material-symbols-outlined text-headline-md">menu</span>
+        </button>
+        <h1 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface truncate">{% block page_title %}Tableau de bord{% endblock %}</h1>
+      </div>
+
+      <!-- Global French Search -->
+      <form method="get" action="{% url 'feedback:list' %}" class="hidden md:flex items-center relative flex-1 max-w-sm mx-gutter-sm">
+        <span class="material-symbols-outlined absolute left-3 text-light-on-surface-muted dark:text-dark-on-surface-muted text-[18px] pointer-events-none">search</span>
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}"
+               placeholder="Rechercher une suggestion, un mot-clé, FB-042..."
+               class="w-full pl-9 pr-3 py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted font-body text-body-sm focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
+      </form>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <!-- Single Adaptive Theme Toggle Button -->
+        <button id="theme-switch-btn" type="button"
+                aria-label="Activer le mode sombre"
+                title="Activer le mode sombre"
+                onclick="window.toggleTheme()"
+                class="w-9 h-9 shrink-0 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated hover:border-light-primary dark:hover:border-dark-primary flex items-center justify-center cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+          <span class="flex items-center justify-center dark:hidden" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px] text-light-primary">dark_mode</span>
+          </span>
+          <span class="hidden items-center justify-center dark:flex" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px] text-warning">light_mode</span>
+          </span>
+        </button>
+
+        <a href="{% url 'feedback:create' %}"
+           class="inline-flex items-center gap-gutter-xs px-gutter-sm sm:px-gutter-md py-gutter-sm rounded-control bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover font-label text-label-lg transition-colors whitespace-nowrap shrink-0">
+          <span class="material-symbols-outlined text-[18px]">add</span>
+          <span class="hidden sm:inline">Nouvelle suggestion</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-gutter-md lg:p-gutter-lg max-w-7xl w-full mx-auto space-y-gutter-md">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% else %}
+    {% block unauthenticated_content %}{% endblock %}
+  {% endif %}
+
+  <!-- Global Toast Stack -->
+  <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+    <template x-for="toast in toasts" :key="toast.id">
+      <div role="alert"
+           class="pointer-events-auto rounded-control border border-light-border dark:border-dark-border border-l-4 bg-light-surface dark:bg-dark-elevated dark:shadow-sheen px-gutter-md py-gutter-sm flex items-start justify-between gap-gutter-sm text-light-on-surface dark:text-dark-on-surface"
+           :class="{
+             'border-l-light-success dark:border-l-success': toast.level === 'success',
+             'border-l-light-danger dark:border-l-danger': toast.level === 'error' || toast.level === 'danger',
+             'border-l-light-warning dark:border-l-warning': toast.level === 'warning',
+             'border-l-light-primary dark:border-l-dark-primary': toast.level === 'info' || !toast.level
+           }">
+        <div class="flex items-start gap-2 text-body-sm">
+          <span class="material-symbols-outlined text-[18px] mt-0.5 shrink-0"
+                :class="{
+                  'text-light-success dark:text-success': toast.level === 'success',
+                  'text-light-danger dark:text-danger': toast.level === 'error' || toast.level === 'danger',
+                  'text-light-warning dark:text-warning': toast.level === 'warning',
+                  'text-light-primary dark:text-dark-primary-hover': toast.level === 'info' || !toast.level
+                }"
+                x-text="toast.level === 'success' ? 'check_circle' : (toast.level === 'error' || toast.level === 'danger' ? 'block' : (toast.level === 'warning' ? 'warning' : 'info'))"></span>
+          <span x-text="toast.message"></span>
+        </div>
+        <button type="button" @click="removeToast(toast.id)" class="text-light-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
+      </div>
+    </template>
+  </div>
+
+  <!-- Global HTMX error / Django message wiring -->
+  <script>
+    function syncThemeMeta(isDark) {
+      var label = isDark ? 'Activer le mode clair' : 'Activer le mode sombre';
+      var btn = document.getElementById('theme-switch-btn');
+      if (btn) {
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
+      }
+      var fav = document.getElementById('app-favicon');
+      if (fav) {
+        fav.setAttribute('href', isDark ? "{% static 'images/expressive-pulse-dark.svg' %}" : "{% static 'images/expressive-pulse-light.svg' %}");
+      }
+    }
+
+    window.toggleTheme = function () {
+      var isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('pulserh_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      syncThemeMeta(isDark);
+      window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: isDark } }));
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      syncThemeMeta(document.documentElement.classList.contains('dark'));
+    });
+
+    function appShell() {
+      return {
+        sidebarOpen: false,
+        toasts: [
+          {% for message in messages %}
+          {
+            id: {{ forloop.counter }} + Date.now(),
+            message: "{{ message|escapejs }}",
+            level: "{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}"
+          }{% if not forloop.last %},{% endif %}
+          {% endfor %}
+        ],
+        init() {
+          this.toasts.forEach(t => setTimeout(() => this.removeToast(t.id), 5000));
+        },
+        addToast(detail) {
+          if (!detail || !detail.message) return;
+          const id = Date.now() + Math.random();
+          this.toasts.push({ id, message: detail.message, level: detail.level || 'info' });
+          setTimeout(() => this.removeToast(id), 5000);
+        },
+        removeToast(id) {
+          this.toasts = this.toasts.filter(t => t.id !== id);
+        }
+      };
+    }
+
+    // Handle HTMX HTTP 409 (duplicate vote) shake animation + toast
+    document.body.addEventListener('htmx:responseError', function (evt) {
+      var xhr = evt.detail.xhr;
+      if (xhr && xhr.status === 409) {
+        var elt = evt.detail.elt;
+        if (elt) {
+          elt.classList.remove('animate-shake');
+          void elt.offsetWidth;
+          elt.classList.add('animate-shake');
+        }
+      }
+    });
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

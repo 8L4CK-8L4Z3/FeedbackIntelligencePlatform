@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle suggestion{% endblock %}
+{% block page_title %}Nouvelle suggestion{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-gutter-lg space-y-gutter-md dark:shadow-sheen">
+  <div class="space-y-1">
+    <h2 class="font-headline text-headline-md">Rédiger une proposition d'amélioration</h2>
+    <p class="font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+      Votre texte original sera conservé intégralement et de manière immuable. L'IA extraira automatiquement les mots-clés, le sentiment et la similarité sémantique.
+    </p>
+  </div>
+
+  <form method="post" class="space-y-gutter-md">
+    {% csrf_token %}
+    {% if form.errors %}
+    <div role="alert" class="rounded-control border border-light-border dark:border-dark-border border-l-4 border-l-light-danger dark:border-l-danger bg-light-danger-tint dark:bg-dark-danger-tint px-gutter-md py-gutter-sm text-body-sm text-light-on-danger-tint dark:text-dark-on-danger-tint">
+      Merci de corriger les champs signalés ci-dessous.
+    </div>
+    {% endif %}
+
+    <div class="space-y-1.5">
+      <label for="{{ form.original_title.id_for_label }}" class="block font-label text-label-lg">{{ form.original_title.label }}</label>
+      <input type="text" name="{{ form.original_title.name }}" id="{{ form.original_title.id_for_label }}"
+             value="{{ form.original_title.value|default:'' }}" required maxlength="240"
+             placeholder="Ex. Harmoniser les jours de télétravail entre équipes"
+             class="w-full px-gutter-md py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-md focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
+      {% for err in form.original_title.errors %}<p class="text-[12px] text-light-danger dark:text-danger">{{ err }}</p>{% endfor %}
+    </div>
+
+    <div class="space-y-1.5">
+      <label for="{{ form.theme.id_for_label }}" class="block font-label text-label-lg">{{ form.theme.label }}</label>
+      <select name="{{ form.theme.name }}" id="{{ form.theme.id_for_label }}" required
+              class="w-full px-gutter-md py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-md focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
+        <option value="">Sélectionnez un thème...</option>
+        {% for choice in form.theme.field.queryset %}
+        <option value="{{ choice.pk }}" {% if form.theme.value|stringformat:"s" == choice.pk|stringformat:"s" %}selected{% endif %}>{{ choice.name }}</option>
+        {% endfor %}
+      </select>
+      {% for err in form.theme.errors %}<p class="text-[12px] text-light-danger dark:text-danger">{{ err }}</p>{% endfor %}
+    </div>
+
+    <div class="space-y-1.5">
+      <label for="{{ form.original_description.id_for_label }}" class="block font-label text-label-lg">{{ form.original_description.label }}</label>
+      <textarea name="{{ form.original_description.name }}" id="{{ form.original_description.id_for_label }}"
+                rows="5" required
+                placeholder="Décrivez le constat, la proposition d'amélioration et le bénéfice collectif attendu..."
+                class="w-full px-gutter-md py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-md focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">{{ form.original_description.value|default:'' }}</textarea>
+      {% for err in form.original_description.errors %}<p class="text-[12px] text-light-danger dark:text-danger">{{ err }}</p>{% endfor %}
+    </div>
+
+    <label class="flex items-start gap-2.5 p-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated cursor-pointer">
+      <input type="checkbox" name="{{ form.is_anonymous.name }}" id="{{ form.is_anonymous.id_for_label }}"
+             {% if form.is_anonymous.value %}checked{% endif %}
+             class="mt-0.5 rounded-chip border-light-border dark:border-dark-border text-light-primary dark:text-dark-primary">
+      <span class="space-y-0.5">
+        <span class="block font-label text-label-lg">Soumettre de manière anonyme</span>
+        <span class="block font-body text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          Votre nom ne sera pas affiché aux autres employés. L'intégrité des votes et du suivi reste préservée.
+        </span>
+      </span>
+    </label>
+
+    <div class="flex items-center justify-end gap-gutter-sm pt-2 border-t border-light-border dark:border-dark-border">
+      <a href="{% url 'feedback:list' %}" class="px-gutter-md py-2 rounded-control border border-light-border dark:border-dark-border text-body-sm hover:bg-light-elevated dark:hover:bg-dark-elevated">
+        Annuler
+      </a>
+      <button type="submit" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-white font-label text-label-lg transition-colors">
+        <span class="material-symbols-outlined text-[18px]">send</span>
+        Publier la suggestion
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

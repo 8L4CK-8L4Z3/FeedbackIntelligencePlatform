@@ -1,0 +1,21 @@
+{% if has_voted %}
+<button type="button"
+        hx-post="{% url 'feedback:vote' suggestion.pk %}"
+        hx-swap="outerHTML"
+        hx-vals='{"size": "{{ size|default:"sm" }}"}'
+        title="Déjà voté — un seul vote par employé"
+        class="inline-flex items-center gap-gutter-xs {% if size == 'lg' %}px-gutter-md py-gutter-sm text-mono-md{% else %}px-gutter-sm py-1 text-mono-sm{% endif %} rounded-control border border-light-primary dark:border-dark-primary bg-light-primary-tint dark:bg-dark-primary-tint text-light-on-primary-tint dark:text-dark-on-primary-tint font-mono tabular-nums cursor-pointer transition-colors">
+  <span class="material-symbols-outlined {% if size == 'lg' %}text-[18px]{% else %}text-[16px]{% endif %}">check</span>
+  <span>{{ suggestion.vote_count }}</span>
+</button>
+{% else %}
+<button type="button"
+        hx-post="{% url 'feedback:vote' suggestion.pk %}"
+        hx-swap="outerHTML"
+        hx-vals='{"size": "{{ size|default:"sm" }}"}'
+        title="Voter pour {{ suggestion.reference_code }}"
+        class="inline-flex items-center gap-gutter-xs {% if size == 'lg' %}px-gutter-md py-gutter-sm text-mono-md{% else %}px-gutter-sm py-1 text-mono-sm{% endif %} rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary hover:text-light-primary dark:hover:text-dark-primary-hover font-mono tabular-nums cursor-pointer transition-colors">
+  <span class="material-symbols-outlined {% if size == 'lg' %}text-[18px]{% else %}text-[16px]{% endif %}">arrow_upward</span>
+  <span>{{ suggestion.vote_count }}</span>
+</button>
+{% endif %}

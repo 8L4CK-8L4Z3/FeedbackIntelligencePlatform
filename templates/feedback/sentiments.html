@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Analyse des sentiments{% endblock %}
+{% block page_title %}Analyse des sentiments{% endblock %}
+
+{% block content %}
+<!-- Mandatory AI Disclaimer -->
+<div class="rounded-control border border-light-border dark:border-dark-border border-l-4 border-l-light-warning dark:border-l-warning bg-light-warning-tint/60 dark:bg-dark-warning-tint/60 px-gutter-md py-gutter-sm flex items-center gap-2 text-body-sm text-light-on-warning-tint dark:text-dark-on-warning-tint">
+  <span class="material-symbols-outlined text-[18px] shrink-0">info</span>
+  <span><strong>Analyse IA indicative — ne constitue pas une validation humaine.</strong> Classification DistilCamemBERT 5★ agrégée en 3 classes (1–2★ Négatif · 3★ Neutre · 4–5★ Positif).</span>
+</div>
+
+<!-- KPI Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-success dark:text-success">Positif</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">{{ stats.pos }}</div>
+    <div class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ stats.pos_pct }}% du total</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-warning dark:text-warning">Neutre</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">{{ stats.neu }}</div>
+    <div class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ stats.neu_pct }}% du total</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-danger dark:text-danger">Négatif</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">{{ stats.neg }}</div>
+    <div class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ stats.neg_pct }}% du total</div>
+  </div>
+  <div class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
+    <div class="font-label text-label-sm uppercase text-light-primary dark:text-dark-primary-hover">Confiance moyenne</div>
+    <div class="font-mono text-mono-kpi tabular-nums mt-1">{{ stats.avg_conf_pct }}%</div>
+    <div class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ stats.total }} suggestions analysées</div>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<form method="get" class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-wrap items-center gap-gutter-sm dark:shadow-sheen">
+  <select name="label" class="px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+    <option value="">Tous les sentiments</option>
+    {% for code, lbl in labels %}
+    <option value="{{ code }}" {% if label_filter == code %}selected{% endif %}>{{ lbl }}</option>
+    {% endfor %}
+  </select>
+  <select name="theme" class="px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+    <option value="">Tous les thèmes</option>
+    {% for t in themes %}
+    <option value="{{ t.pk }}" {% if theme_filter == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="px-gutter-md py-2 rounded-control bg-light-primary dark:bg-dark-primary text-white font-label text-label-lg">Filtrer</button>
+  <a href="{% url 'feedback:sentiments' %}" class="px-3 py-2 rounded-control border border-light-border dark:border-dark-border text-body-sm">Réinitialiser</a>
+</form>
+
+<!-- Sentiment Table -->
+<section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-x-auto dark:shadow-sheen">
+  <table class="w-full text-left border-collapse">
+    <thead>
+      <tr class="border-b border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">ID / Thème</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Suggestion originale</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Sentiment</th>
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Confiance</th>
+        {% if user.is_hr_or_admin %}
+        <th class="px-gutter-md py-gutter-sm font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Probabilités (Nég / Neu / Pos)</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-border dark:divide-dark-border">
+      {% for sa in page_obj.object_list %}
+      <tr class="hover:bg-light-elevated/60 dark:hover:bg-dark-elevated/60">
+        <td class="px-gutter-md py-gutter-sm whitespace-nowrap align-top">
+          <a href="{% url 'feedback:detail' sa.suggestion.pk %}" class="font-mono text-mono-sm font-semibold text-light-primary dark:text-dark-primary-hover hover:underline">{{ sa.suggestion.reference_code }}</a>
+          <div class="text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ sa.suggestion.theme.name }}</div>
+        </td>
+        <td class="px-gutter-md py-gutter-sm max-w-lg align-top">
+          <div class="font-label text-body-sm font-medium">{{ sa.suggestion.original_title }}</div>
+          <p class="text-[12px] text-light-on-surface-secondary dark:text-dark-on-surface-secondary line-clamp-1">{{ sa.suggestion.original_description }}</p>
+        </td>
+        <td class="px-gutter-md py-gutter-sm whitespace-nowrap align-top">
+          <span class="px-2.5 py-0.5 rounded-full font-mono text-[11px]
+            {% if sa.label == 'POSITIF' %}bg-light-success-tint dark:bg-dark-success-tint text-light-on-success-tint dark:text-dark-on-success-tint
+            {% elif sa.label == 'NEGATIF' %}bg-light-danger-tint dark:bg-dark-danger-tint text-light-on-danger-tint dark:text-dark-on-danger-tint
+            {% else %}bg-light-warning-tint dark:bg-dark-warning-tint text-light-on-warning-tint dark:text-dark-on-warning-tint{% endif %}">
+            {{ sa.get_label_display }}
+          </span>
+        </td>
+        <td class="px-gutter-md py-gutter-sm align-top w-36">
+          <div class="flex items-center gap-2">
+            <div class="flex-1 h-2 rounded-full bg-light-elevated dark:bg-dark-elevated overflow-hidden">
+              <div class="h-full {% if sa.label == 'POSITIF' %}bg-light-success dark:bg-success{% elif sa.label == 'NEGATIF' %}bg-light-danger dark:bg-danger{% else %}bg-light-warning dark:bg-warning{% endif %}" style="width: {{ sa.confidence_pct|stringformat:'f' }}%"></div>
+            </div>
+            <span class="font-mono text-[11px] tabular-nums">{{ sa.confidence_pct|floatformat:0 }}%</span>
+          </div>
+        </td>
+        {% if user.is_hr_or_admin %}
+        <td class="px-gutter-md py-gutter-sm font-mono text-[11px] whitespace-nowrap align-top text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+          {% if sa.raw_probabilities.buckets %}
+            {{ sa.raw_probabilities.buckets.NEGATIF|floatformat:2 }} / {{ sa.raw_probabilities.buckets.NEUTRE|floatformat:2 }} / {{ sa.raw_probabilities.buckets.POSITIF|floatformat:2 }}
+          {% else %}—{% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="px-gutter-md py-10 text-center text-light-on-surface-muted dark:text-dark-on-surface-muted">Aucune analyse disponible.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
