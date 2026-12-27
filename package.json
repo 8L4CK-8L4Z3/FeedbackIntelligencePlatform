@@ -1,6 +1,7 @@
 {
   "name": "feedback-intelligence-platform",
   "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "description": "Task runner for Feedback Intelligence Platform (PulseRH) — Django 5 + pgvector + AI Analytics (no npm dependencies).",
   "scripts": {
@@ -8,7 +9,7 @@
     "demo:setup": "bash scripts/demo.sh --setup-only",
     "demo:reset": "bash scripts/demo.sh --reset",
     "demo:real-ai": "bash scripts/demo.sh --real-ai",
-    "demo:stop": "bash -c '(docker stop fip-pg 2>/dev/null || podman stop fip-pg 2>/dev/null || true)'",
+    "demo:stop": "bash -c '(docker stop fip-pg19 fip-pg 2>/dev/null || podman stop fip-pg19 fip-pg 2>/dev/null || true)'",
     "dev": "AI_MOCK_MODE=True CELERY_TASK_ALWAYS_EAGER=True DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 2 --reload",
     "migrate": "DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run python manage.py migrate",
     "makemigrations": "DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run python manage.py makemigrations",

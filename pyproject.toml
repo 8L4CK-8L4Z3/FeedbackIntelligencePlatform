@@ -3,6 +3,7 @@ name = "feedback-intelligence-platform"
 version = "1.0.0"
 description = "Internal Employee Feedback Management System powered by AI and Data Analytics"
 readme = "README.md"
+license = "GPL-3.0-or-later"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "django>=5.1,<6.0",

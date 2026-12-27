@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # One-command demo setup & launcher for Feedback Intelligence Platform (PulseRH).
-# Automatically detects Docker or Podman for PostgreSQL 16 + pgvector.
+# Automatically detects Docker or Podman for PostgreSQL 19 + pgvector.
 #
 # Flags:
 #   --setup-only   Prepare DB, venv, assets, migrations & seed without starting Gunicorn.
@@ -16,8 +16,8 @@ SETUP_ONLY=false
 RESET_SEED=false
 AI_MOCK_MODE="${AI_MOCK_MODE:-True}"
 PORT="${PORT:-8000}"
-CONTAINER_NAME="fip-pg"
-PG_IMAGE="docker.io/pgvector/pgvector:pg16"
+CONTAINER_NAME="fip-pg19"
+PG_IMAGE="docker.io/pgvector/pgvector:pg19"
 
 for arg in "$@"; do
   case "$arg" in
@@ -77,7 +77,11 @@ else
 fi
 echo "Runtime détecté : $RUNTIME"
 
-echo "=== [3/7] Démarrage de PostgreSQL 16 + pgvector ($CONTAINER_NAME) ==="
+echo "=== [3/7] Démarrage de PostgreSQL 19 + pgvector ($CONTAINER_NAME) ==="
+if $RUNTIME ps --format '{{.Names}}' | grep -qx "fip-pg"; then
+  echo "Arrêt du conteneur hérité fip-pg (PostgreSQL 16) pour éviter un conflit de port..."
+  $RUNTIME stop fip-pg >/dev/null 2>&1 || true
+fi
 if $RUNTIME ps -a --format '{{.Names}}' | grep -qx "$CONTAINER_NAME"; then
   if ! $RUNTIME ps --format '{{.Names}}' | grep -qx "$CONTAINER_NAME"; then
     $RUNTIME start "$CONTAINER_NAME" >/dev/null

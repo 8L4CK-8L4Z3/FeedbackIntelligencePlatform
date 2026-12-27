@@ -10,6 +10,7 @@ Plateforme interne complète de gestion des suggestions employés alimentée par
 
 - **Guide Utilisateur complet (Employé, Responsable RH, Administrateur) :** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - **Documentation Technique & API (endpoints, HTMX, JSON, exports, Celery, `ai_engine`, DB) :** [docs/API_DOCS.md](docs/API_DOCS.md)
+- **Guide d'hébergement & démo en ligne avec IA réelle :** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ---
 
@@ -57,13 +58,14 @@ FeedbackIntelligencePlatform/
 │   └── generate_brand_icons.py # Vectorisation Bézier des logos clair/sombre
 ├── docs/
 │   ├── API_DOCS.md          # Documentation technique & API complète
+│   ├── DEPLOYMENT.md        # Guide d'hébergement démo complète avec IA réelle
 │   └── USER_GUIDE.md        # Guide utilisateur par rôle (Employé, RH, Admin)
 ├── tests/                   # 8 tests obligatoires pytest-django
 ├── package.json             # Raccourcis de commandes (zéro dépendance npm)
 ├── pyproject.toml           # Dépendances uv (index PyTorch CPU explicite)
 ├── uv.lock
 ├── Dockerfile               # uv + PyTorch CPU + libs WeasyPrint + polices FR + Tailwind CLI
-├── docker-compose.yml       # db (pgvector:pg16), redis, web (gunicorn), worker (celery)
+├── docker-compose.yml       # db (pgvector:pg19), redis, web (gunicorn), worker (celery)
 ├── .env.example
 ├── manage.py
 └── README.md
@@ -75,7 +77,7 @@ FeedbackIntelligencePlatform/
 
 ### Méthode 1 — Commande unique `npm run demo` (recommandée)
 
-Lance automatiquement : `.env`, détection Docker/Podman, démarrage de PostgreSQL 16 + `pgvector` (`fip-pg`), `uv sync`, `tailwind build`, `collectstatic`, `migrate`, `seed_suggestions` (100 suggestions), puis **Gunicorn** (port `8000`, ou bascule automatique sur `8010` si occupé).
+Lance automatiquement : `.env`, détection Docker/Podman, démarrage de PostgreSQL 19 + `pgvector` (`fip-pg19`), `uv sync`, `tailwind build`, `collectstatic`, `migrate`, `seed_suggestions` (100 suggestions), puis **Gunicorn** (port `8000`, ou bascule automatique sur `8010` si occupé).
 
 ```bash
 npm run demo
@@ -87,13 +89,13 @@ Variantes utiles :
 - `npm run demo:setup` — prépare DB, dépendances, CSS, migrations et seed sans démarrer le serveur.
 - `npm run demo:reset` — réinitialise proprement les 100 suggestions de démonstration et lance le serveur.
 - `npm run demo:real-ai` — démarre avec les vrais modèles Hugging Face (`AI_MOCK_MODE=False`).
-- `npm run demo:stop` — arrête le conteneur PostgreSQL `fip-pg`.
+- `npm run demo:stop` — arrête le conteneur PostgreSQL `fip-pg19` (et l'éventuel ancien `fip-pg`).
 
 > **Note :** `package.json` ne contient **aucune dépendance npm** (pas de `node_modules`). Le `Dockerfile` reste 100 % sans Node.js.
 
 ### Méthode 2 — Docker Compose (stack complète : web + worker Celery + PostgreSQL + Redis)
 
-*(Assurez-vous que le daemon Docker est actif et que le port `5432` est libre — arrêtez `fip-pg` si besoin via `npm run demo:stop`.)*
+*(Assurez-vous que le daemon Docker est actif et que le port `5432` est libre — arrêtez `fip-pg19` si besoin via `npm run demo:stop`.)*
 
 ```bash
 cp .env.example .env
@@ -111,7 +113,7 @@ Accès : [http://localhost:8010](http://localhost:8010) (ou `:8000` si lancé sa
 ```bash
 uv sync --python 3.12
 cp .env.example .env
-# Assurez-vous que PostgreSQL 16 (pgvector, unaccent, pg_trgm) est démarré sur 127.0.0.1:5432.
+# Assurez-vous que PostgreSQL 19 (pgvector, unaccent, pg_trgm) est démarré sur 127.0.0.1:5432.
 npm run tailwind:build
 npm run collectstatic
 npm run migrate
@@ -141,7 +143,7 @@ npm run dev
 | `npm run demo:setup` | Setup complet sans démarrer Gunicorn (`--setup-only`) |
 | `npm run demo:reset` | Réinitialise la base de démo (100 suggestions) + lance Gunicorn |
 | `npm run demo:real-ai` | Lance en mode IA réelle Hugging Face (`AI_MOCK_MODE=False`) |
-| `npm run demo:stop` | Arrête le conteneur PostgreSQL `fip-pg` |
+| `npm run demo:stop` | Arrête le conteneur PostgreSQL `fip-pg19` (et l'éventuel `fip-pg`) |
 | `npm run dev` | Démarre Gunicorn avec rechargement auto (`--reload`) sur `127.0.0.1:8000` |
 | `npm run migrate` | Applique les migrations Django sur PostgreSQL |
 | `npm run makemigrations` | Génère de nouvelles migrations Django |
@@ -161,7 +163,7 @@ npm run dev
 
 ```bash
 # Vérifier les extensions PostgreSQL installées
-podman exec fip-pg psql -U fip_user -d fip_db -c "\dx"
+podman exec fip-pg19 psql -U fip_user -d fip_db -c "\dx"
 
 # Ouvrir un shell Django
 DATABASE_URL=postgresql://fip_user:fip_pass@127.0.0.1:5432/fip_db uv run python manage.py shell
@@ -182,7 +184,8 @@ uv run celery -A config worker --loglevel=info --concurrency=1
 | `SECRET_KEY` | `dev-insecure-...` | Clé secrète Django (à remplacer en production) |
 | `DEBUG` | `True` (`False` en Docker) | Mode débogage Django |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,0.0.0.0` | Hôtes autorisés séparés par des virgules |
-| `DATABASE_URL` | `postgresql://fip_user:fip_pass@db:5432/fip_db` | URL PostgreSQL 16 + `pgvector` |
+| `CSRF_TRUSTED_ORIGINS` | *(vide)* | Origines HTTPS de confiance derrière reverse proxy (ex. `https://demo.exemple.com`) |
+| `DATABASE_URL` | `postgresql://fip_user:fip_pass@db:5432/fip_db` | URL PostgreSQL 19 + `pgvector` |
 | `REDIS_URL` | `redis://redis:6379/0` | URL Redis 7 |
 | `CELERY_BROKER_URL` | `redis://redis:6379/0` | Broker Celery |
 | `CELERY_RESULT_BACKEND` | `redis://redis:6379/1` | Backend de résultats Celery |
@@ -201,7 +204,7 @@ Exécution :
 npm run test
 ```
 
-Les tests s'appuient sur `config.settings_test` (`AI_MOCK_MODE=True`, `CELERY_TASK_ALWAYS_EAGER=True`) et valident PostgreSQL 16 + `pgvector` :
+Les tests s'appuient sur `config.settings_test` (`AI_MOCK_MODE=True`, `CELERY_TASK_ALWAYS_EAGER=True`) et valident PostgreSQL 19 + `pgvector` :
 
 1. **`tests/test_voting.py`** — Anti-double vote (contrainte unique DB + HTTP `409` + compteur inchangé).
 2. **`tests/test_clustering.py`** — Fusion de groupes préservant textes originaux, dates, votes + `GroupMergeHistory`.
@@ -216,7 +219,7 @@ Les tests s'appuient sur `config.settings_test` (`AI_MOCK_MODE=True`, `CELERY_TA
 
 ## Publication sur GitHub & CI
 
-Le dépôt inclut `.gitignore` (exclut `.env`, `.venv/`, `.hf_cache/`, `.tailwind-cli/`, `staticfiles/`), une licence `MIT` ([LICENSE](LICENSE)) et un workflow GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) qui exécute `ruff check`, la vérification zéro-CUDA, `tailwind build`, `collectstatic`, `manage.py check` et `pytest -v` sur un service `pgvector/pgvector:pg16`.
+Le dépôt inclut `.gitignore` (exclut `.env`, `.venv/`, `.hf_cache/`, `.tailwind-cli/`, `staticfiles/`), une licence **GNU GPL v3.0 (`GPL-3.0-or-later`)** ([LICENSE](LICENSE)) et un workflow GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) qui exécute `ruff check`, la vérification zéro-CUDA, `tailwind build`, `collectstatic`, `manage.py check` et `pytest -v` sur un service `pgvector/pgvector:pg19`.
 
 ```bash
 git remote add origin https://github.com/<votre-utilisateur>/FeedbackIntelligencePlatform.git
