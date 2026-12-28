@@ -121,6 +121,10 @@
       font-size: 7.8pt;
       color: #92400E;
     }
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
   </style>
 </head>
 <body>
@@ -166,7 +170,7 @@
   </div>
   {% endif %}
 
-  <h2>Comparaison des délais par thème</h2>
+  <h2 class="page-break">Comparaison des délais par thème</h2>
   <table class="data">
     <thead>
       <tr>

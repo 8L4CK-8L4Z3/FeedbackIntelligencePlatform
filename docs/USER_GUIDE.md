@@ -111,7 +111,7 @@ Vous disposez de **tout ce que voit l'Employé**, plus le menu **`Rapports et ex
 3. Téléchargez le rapport correspondant exactement à vos filtres actifs :
    - **Export CSV (UTF-8)** : encodage `utf-8-sig` (séparateur `;`) préservant les accents français dans Excel.
    - **Export Excel (`.xlsx`)** : 2 onglets mis en forme (`Synthèse KPI` + `Suggestions filtrées`).
-   - **Export PDF exécutif** : mise en page imprimable A4 incluant les KPI, les graphiques analytiques (`matplotlib`), la comparaison des délais par thème et le Top 20 priorités.
+   - **Export PDF exécutif** : mise en page imprimable A4 en 2 pages (page 1 : KPI + graphiques `matplotlib` avec anneau des sentiments, légende comptages/pourcentages et étiquettes directes ; page 2 : comparaison des délais par thème + Top 20 priorités). Un indicateur de chargement et une notification s'affichent pendant la génération (~15–20 s sur offre gratuite Render Free).
 4. Chaque export est archivé dans l'**Historique des rapports générés** (date, format, nombre de lignes, auteur).
 
 ---

@@ -245,14 +245,35 @@ def _fig_to_base64(fig) -> str:
 def _build_pdf_charts(items: list[Suggestion], processing: dict) -> dict[str, str]:
     charts: dict[str, str] = {}
 
-    # 1. Sentiment distribution
+    # 1. Sentiment distribution (clean donut ring + non-overlapping legend)
     sent_counter = Counter(_sentiment_label(s) for s in items)
     labels = ["Positif", "Neutre", "Négatif"]
     vals = [sent_counter.get(lbl, 0) for lbl in labels]
+    total_sent = sum(vals)
     colors = ["#059669", "#D97706", "#E11D48"]
     fig, ax = plt.subplots(figsize=(4.4, 2.7))
-    if sum(vals) > 0:
-        ax.pie(vals, labels=labels, colors=colors, autopct="%1.0f%%", startangle=140, textprops={"fontsize": 9})
+    if total_sent > 0:
+        wedges, _ = ax.pie(
+            vals,
+            colors=colors,
+            startangle=140,
+            wedgeprops={"width": 0.42, "edgecolor": "white", "linewidth": 1.5},
+        )
+        ax.text(0, 0.04, f"{total_sent}", ha="center", va="center", fontsize=14, fontweight="bold", color="#0F172A")
+        ax.text(0, -0.18, "analysées", ha="center", va="center", fontsize=7.5, color="#64748B")
+        legend_labels = [
+            f"{lbl} ({val} · {val * 100.0 / total_sent:.0f}%)"
+            for lbl, val in zip(labels, vals, strict=True)
+        ]
+        ax.legend(
+            wedges,
+            legend_labels,
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.02),
+            ncol=1,
+            frameon=False,
+            fontsize=8,
+        )
     else:
         ax.text(0.5, 0.5, "Aucune donnée", ha="center", va="center")
     ax.set_title("Répartition des sentiments", fontsize=10, fontweight="bold", color="#0F172A")
@@ -264,7 +285,20 @@ def _build_pdf_charts(items: list[Suggestion], processing: dict) -> dict[str, st
     st_vals = [status_counter.get(lbl, 0) for lbl in st_labels]
     st_colors = ["#64748B", "#D97706", "#0891B2", "#059669"]
     fig, ax = plt.subplots(figsize=(4.4, 2.7))
-    ax.bar(st_labels, st_vals, color=st_colors, width=0.55)
+    bars = ax.bar(st_labels, st_vals, color=st_colors, width=0.55)
+    max_st = max(st_vals, default=0)
+    ax.set_ylim(0, max_st * 1.2 + 1)
+    for bar, val in zip(bars, st_vals, strict=True):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + max(0.4, max_st * 0.03),
+            str(val),
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+            color="#0F172A",
+        )
     ax.set_title("Répartition par statut", fontsize=10, fontweight="bold", color="#0F172A")
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -276,13 +310,26 @@ def _build_pdf_charts(items: list[Suggestion], processing: dict) -> dict[str, st
     delay_rows = [r for r in processing["per_theme"] if r["avg_total_realise"] is not None]
     if delay_rows:
         delay_rows.sort(key=lambda r: r["avg_total_realise"])
+        d_vals = [r["avg_total_realise"] for r in delay_rows]
+        max_d = max(d_vals, default=1.0)
         fig, ax = plt.subplots(figsize=(8.2, max(2.2, 0.38 * len(delay_rows) + 0.8)))
-        ax.barh(
+        hbars = ax.barh(
             [r["theme_name"] for r in delay_rows],
-            [r["avg_total_realise"] for r in delay_rows],
+            d_vals,
             color="#2563EB",
             height=0.58,
         )
+        ax.set_xlim(0, max_d * 1.18)
+        for bar, val in zip(hbars, d_vals, strict=True):
+            ax.text(
+                bar.get_width() + max_d * 0.015,
+                bar.get_y() + bar.get_height() / 2,
+                f"{val:.1f} j".replace(".", ","),
+                va="center",
+                ha="left",
+                fontsize=7.8,
+                color="#0F172A",
+            )
         ax.set_xlabel("Délai moyen de réalisation (jours)", fontsize=8.5)
         ax.set_title("Délai moyen de traitement par thème (suggestions réalisées)", fontsize=10, fontweight="bold", color="#0F172A")
         ax.spines["top"].set_visible(False)

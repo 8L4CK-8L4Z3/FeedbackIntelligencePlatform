@@ -24,5 +24,9 @@
     "docker:down": "docker compose down",
     "docker:seed": "docker compose exec web uv run --no-sync python manage.py seed_suggestions",
     "icons:generate": "uv run --with opencv-python-headless --with scikit-image --with pillow --with numpy python scripts/generate_brand_icons.py"
+  },
+  "dependencies": {
+    "@neon/config": "^1.20.0",
+    "@neon/env": "^2.2.1"
   }
 }

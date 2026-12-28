@@ -56,6 +56,7 @@ Ce document décrit l'ensemble des **endpoints HTTP / HTMX / JSON**, les **contr
 | `POST` | `/administration/themes/<int:theme_id>/toggle/` | `accounts:toggle_theme` | `ADMIN` | Active ou désactive un thème (`is_active`). |
 | `POST` | `/administration/config/` | `accounts:update_priority_config` | `ADMIN` | Met à jour `PriorityConfig` (`vote_weight`, `age_weight`, `theme_weight`, `similarity_threshold`). Valide `w_v + w_a + w_t == 1.00` et déclenche `recalculate_priorities_task.delay()` via `transaction.on_commit`. |
 | `GET`, `POST` | `/django-admin/` | `admin:index` | Staff / Superuser | Interface d'administration Django native. |
+| `GET` | `/favicon.ico` | — | Public | Redirection permanente (`301`) vers `/static/images/expressive-pulse-light.svg` afin d'éviter tout `404` navigateur. |
 
 ---
 
@@ -169,7 +170,7 @@ Toutes les routes ci-dessous sont restreintes aux rôles `HR_MANAGER` et `ADMIN`
 | `GET` | `/rapports/` | `reporting:index` | HTML / fragment HTMX | Interface de filtrage, prévisualisation (`partials/report_preview.html` si `HX-Request: true`), comparaison par thème et historique `Report`. |
 | `GET` | `/rapports/export/csv/` | `reporting:export_csv` | `text/csv; charset=utf-8` | Export **UTF-8 avec BOM** (`\ufeff`, séparateur `;`) compatible Excel. Crée une trace `Report(export_format="CSV")`. |
 | `GET` | `/rapports/export/excel/` | `reporting:export_excel` | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | Classeur `openpyxl` avec 2 feuilles : **`Synthèse KPI`** (KPI + tableau délais par thème) et **`Suggestions filtrées`**. Crée une trace `Report(export_format="XLSX")`. |
-| `GET` | `/rapports/export/pdf/` | `reporting:export_pdf` | `application/pdf` | Rapport exécutif `WeasyPrint` avec graphiques `matplotlib` (backend `Agg`, PNG base64 générés côté serveur : sentiments, statuts, délais par thème), KPI, délais et Top 20 priorités. Crée une trace `Report(export_format="PDF")`. |
+| `GET` | `/rapports/export/pdf/` | `reporting:export_pdf` | `application/pdf` | Rapport exécutif `WeasyPrint` (2 pages A4 propres : page 1 KPI + anneau sentiments + barres statuts/délais `matplotlib` avec étiquettes directes ; page 2 tableau des délais + Top 20 priorités). Crée une trace `Report(export_format="PDF")`. |
 
 Exemple avec session authentifiée (fichier `cookies.txt`) :
 

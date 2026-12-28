@@ -2,6 +2,9 @@
 
 Plateforme interne complète de gestion des suggestions employés alimentée par l'intelligence artificielle et l'analyse de données, conçue dans le design system **Swiss-Bento bi-thème** (Precision Light & Obsidian Dark) issu de la référence Stitch `03 · Toutes les suggestions`.
 
+> **Démo en ligne (100 % gratuite, données IA réelles) :** [https://feedbackintelligenceplatform.onrender.com](https://feedbackintelligenceplatform.onrender.com)
+> *(Hébergée sur Render Free + Neon PostgreSQL `pgvector` pré-alimenté avec `DistilCamemBERT` et `multilingual-e5-small`. Premier réveil après inactivité : ~30–60 s.)*
+
 > **Périmètre strict (anti-objectifs) :** Cette application vise exclusivement **l'amélioration collective et le climat interne**. Elle n'implémente ni paie, ni recrutement, ni présences, ni congés, ni évaluations individuelles de performance.
 
 ---
@@ -92,7 +95,7 @@ Variantes utiles :
 - `npm run demo:real-ai` — démarre avec les vrais modèles Hugging Face (`AI_MOCK_MODE=False`).
 - `npm run demo:stop` — arrête le conteneur PostgreSQL `fip-pg19` (et l'éventuel ancien `fip-pg`).
 
-> **Note :** `package.json` ne contient **aucune dépendance npm** (pas de `node_modules`). Le `Dockerfile` reste 100 % sans Node.js.
+> **Note :** `package.json` regroupe les raccourcis CLI et inclut `@neon/config` + `@neon/env` pour la liaison optionnelle à Neon via `neon.ts` (le `Dockerfile` reste 100 % sans Node.js).
 
 ### Méthode 2 — Docker Compose (stack complète : web + worker Celery + PostgreSQL + Redis)
 
@@ -224,7 +227,7 @@ Les tests s'appuient sur `config.settings_test` (`AI_MOCK_MODE=True`, `CELERY_TA
 Le dépôt inclut `.gitignore` (exclut `.env`, `.venv/`, `.hf_cache/`, `.tailwind-cli/`, `staticfiles/`), une licence **GNU GPL v3.0 (`GPL-3.0-or-later`)** ([LICENSE](LICENSE)) et un workflow GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) qui exécute `ruff check`, la vérification zéro-CUDA, `tailwind build`, `collectstatic`, `manage.py check` et `pytest -v` sur un service `pgvector/pgvector:pg19`.
 
 ```bash
-git remote add origin https://github.com/<votre-utilisateur>/FeedbackIntelligencePlatform.git
+git remote add origin https://github.com/8L4CK-8L4Z3/FeedbackIntelligencePlatform.git
 git push -u origin main
 ```
 
