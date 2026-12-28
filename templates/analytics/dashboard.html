@@ -53,32 +53,50 @@
 <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md min-w-0">
   <!-- 1. Sentiment Distribution -->
   <div class="lg:col-span-5 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
-    <h2 class="font-headline text-title-sm mb-3 truncate">Répartition des sentiments</h2>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="font-headline text-title-sm truncate">Répartition des sentiments</h2>
+      <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">Cliquer pour filtrer</span>
+    </div>
     <div class="h-64 relative"><canvas id="chart-sentiment"></canvas></div>
   </div>
   <!-- 3. Monthly Evolution -->
   <div class="lg:col-span-7 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
-    <h2 class="font-headline text-title-sm mb-3 truncate">Évolution mensuelle des soumissions</h2>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="font-headline text-title-sm truncate">Évolution mensuelle des soumissions</h2>
+      <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">12 derniers mois</span>
+    </div>
     <div class="h-64 relative"><canvas id="chart-monthly"></canvas></div>
   </div>
   <!-- 2. Suggestions by Theme -->
   <div class="lg:col-span-6 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
-    <h2 class="font-headline text-title-sm mb-3 truncate">Suggestions par thème</h2>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="font-headline text-title-sm truncate">Suggestions par thème</h2>
+      <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">Cliquer pour filtrer</span>
+    </div>
     <div class="h-64 relative"><canvas id="chart-theme"></canvas></div>
   </div>
   <!-- 6. Processing Delay by Theme -->
   <div class="lg:col-span-6 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
-    <h2 class="font-headline text-title-sm mb-3 truncate">Délai moyen de traitement par thème (jours)</h2>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="font-headline text-title-sm truncate">Délai moyen par thème</h2>
+      <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">Réalisées · jours</span>
+    </div>
     <div class="h-64 relative"><canvas id="chart-delay"></canvas></div>
   </div>
   <!-- 4. Status Distribution -->
   <div class="lg:col-span-6 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
-    <h2 class="font-headline text-title-sm mb-3 truncate">Répartition par statut</h2>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="font-headline text-title-sm truncate">Répartition par statut</h2>
+      <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">Cliquer pour filtrer</span>
+    </div>
     <div class="h-64 relative"><canvas id="chart-status"></canvas></div>
   </div>
   <!-- 5. Priority Distribution -->
   <div class="lg:col-span-6 min-w-0 rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad dark:shadow-sheen">
-    <h2 class="font-headline text-title-sm mb-3 truncate">Distribution des priorités</h2>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="font-headline text-title-sm truncate">Distribution des priorités</h2>
+      <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">Cliquer pour filtrer</span>
+    </div>
     <div class="h-64 relative"><canvas id="chart-priority"></canvas></div>
   </div>
 </section>
@@ -132,19 +150,147 @@
 (function () {
   var chartInstances = [];
   var cachedData = null;
+  var suggestionsBaseUrl = "{% url 'feedback:list' %}";
+
+  function hexToRgba(hex, alpha) {
+    if (!hex || typeof hex !== 'string') return 'rgba(99, 102, 241, ' + alpha + ')';
+    var clean = hex.replace('#', '').trim();
+    if (clean.length === 3) {
+      clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+    }
+    var num = parseInt(clean, 16);
+    if (isNaN(num)) return 'rgba(99, 102, 241, ' + alpha + ')';
+    return 'rgba(' + ((num >> 16) & 255) + ', ' + ((num >> 8) & 255) + ', ' + (num & 255) + ', ' + alpha + ')';
+  }
+
+  function makeVerticalGradient(ctx, area, colorTop, colorBottom) {
+    if (!area) return colorTop;
+    var g = ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, colorTop);
+    g.addColorStop(1, colorBottom);
+    return g;
+  }
+
+  function makeHorizontalGradient(ctx, area, colorLeft, colorRight) {
+    if (!area) return colorRight;
+    var g = ctx.createLinearGradient(area.left, 0, area.right, 0);
+    g.addColorStop(0, colorLeft);
+    g.addColorStop(1, colorRight);
+    return g;
+  }
+
+  function formatFR(val, decimals) {
+    return Number(val).toLocaleString('fr-FR', {
+      minimumFractionDigits: decimals || 0,
+      maximumFractionDigits: decimals || 0,
+    });
+  }
 
   function themeColors() {
     var dark = document.documentElement.classList.contains('dark');
     return {
+      dark: dark,
+      surface: dark ? '#111114' : '#FFFFFF',
+      elevated: dark ? '#18181B' : '#0F172A',
+      tooltipBorder: dark ? '#32323A' : '#1E293B',
       text: dark ? '#A1A1AA' : '#475569',
-      grid: dark ? '#242429' : '#E2E8F0',
+      textStrong: dark ? '#FAFAFA' : '#0F172A',
+      grid: dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.07)',
       primary: dark ? '#6366F1' : '#2563EB',
-      primaryFill: dark ? 'rgba(99, 102, 241, 0.18)' : 'rgba(37, 99, 235, 0.14)',
       success: dark ? '#10B981' : '#059669',
       warning: dark ? '#F59E0B' : '#D97706',
       danger: dark ? '#F43F5E' : '#E11D48',
       info: dark ? '#06B6D4' : '#0891B2',
-      neutral: dark ? '#94A3B8' : '#64748B',
+      neutral: dark ? '#64748B' : '#94A3B8',
+    };
+  }
+
+  function commonTooltip(c, suffix, showPct, decimals) {
+    return {
+      backgroundColor: c.elevated,
+      titleColor: '#FAFAFA',
+      bodyColor: '#E4E4E7',
+      borderColor: c.tooltipBorder,
+      borderWidth: 1,
+      cornerRadius: 8,
+      padding: 10,
+      displayColors: true,
+      boxPadding: 5,
+      usePointStyle: true,
+      titleFont: { family: '"Inter", sans-serif', size: 12, weight: '600' },
+      bodyFont: { family: '"JetBrains Mono", monospace', size: 12, weight: '500' },
+      callbacks: {
+        label: function (ctx) {
+          var raw = ctx.raw;
+          var text = ' ' + formatFR(raw, decimals || 0) + (suffix ? ' ' + suffix : '');
+          if (showPct) {
+            var arr = ctx.dataset.data || [];
+            var total = arr.reduce(function (a, b) { return a + Number(b || 0); }, 0);
+            var pct = total > 0 ? (Number(raw || 0) * 100 / total) : 0;
+            text += ' (' + formatFR(pct, 1) + '%)';
+          }
+          return text;
+        }
+      }
+    };
+  }
+
+  function pointerHover(evt, elements) {
+    evt.native.target.style.cursor = elements && elements.length ? 'pointer' : 'default';
+  }
+
+  // Inline plugin: exact total + label centered inside doughnut ring
+  function makeDoughnutCenterPlugin(totalValue, subtitle, c) {
+    return {
+      id: 'doughnutCenter',
+      afterDraw: function (chart) {
+        var meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data.length) return;
+        var centerX = meta.data[0].x;
+        var centerY = meta.data[0].y;
+        var ctx = chart.ctx;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = c.textStrong;
+        ctx.font = '600 24px "JetBrains Mono", monospace';
+        ctx.fillText(formatFR(totalValue, 0), centerX, centerY - 8);
+        ctx.fillStyle = c.text;
+        ctx.font = '500 11px "Inter", sans-serif';
+        ctx.fillText(subtitle, centerX, centerY + 13);
+        ctx.restore();
+      }
+    };
+  }
+
+  // Inline plugin: crisp direct value labels on bars
+  function makeValueLabelPlugin(orientation, c, suffix, decimals) {
+    return {
+      id: 'valueLabels',
+      afterDatasetsDraw: function (chart) {
+        var ctx = chart.ctx;
+        var meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data) return;
+        var data = chart.data.datasets[0].data || [];
+        ctx.save();
+        ctx.font = '500 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = c.text;
+        meta.data.forEach(function (bar, i) {
+          var val = data[i];
+          if (val === null || val === undefined) return;
+          var label = formatFR(val, decimals || 0) + (suffix ? ' ' + suffix : '');
+          if (orientation === 'horizontal') {
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, bar.x + 6, bar.y);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(label, bar.x, bar.y - 4);
+          }
+        });
+        ctx.restore();
+      }
     };
   }
 
@@ -155,13 +301,15 @@
     Chart.defaults.color = c.text;
     Chart.defaults.font.family = '"Inter", sans-serif';
 
-    var commonScale = {
+    var dashedYScale = {
       beginAtZero: true,
-      grid: { color: c.grid },
-      ticks: { color: c.text, font: { size: 11 } },
+      border: { display: false, dash: [4, 4] },
+      grid: { color: c.grid, tickLength: 0 },
+      ticks: { color: c.text, precision: 0, padding: 6, font: { family: '"JetBrains Mono", monospace', size: 11 } },
     };
 
-    // 1. Sentiment Doughnut
+    var sentTotal = (data.sentiment_distribution.values || []).reduce(function (a, b) { return a + b; }, 0);
+    // 1. Sentiment Doughnut (click-to-filter)
     chartInstances.push(new Chart(document.getElementById('chart-sentiment'), {
       type: 'doughnut',
       data: {
@@ -169,18 +317,35 @@
         datasets: [{
           data: data.sentiment_distribution.values,
           backgroundColor: [c.success, c.warning, c.danger],
-          borderWidth: 0,
+          borderColor: c.surface,
+          borderWidth: 3,
+          borderRadius: 6,
+          hoverOffset: 8,
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '62%',
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } } }
-      }
+        cutout: '70%',
+        onHover: pointerHover,
+        onClick: function (evt, els) {
+          if (!els.length) return;
+          var code = (data.sentiment_distribution.codes || [])[els[0].index];
+          if (code) window.location.href = suggestionsBaseUrl + '?sentiment=' + encodeURIComponent(code);
+        },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 14, color: c.text, font: { size: 12 } }
+          },
+          tooltip: commonTooltip(c, 'sugg.', true, 0),
+        }
+      },
+      plugins: [makeDoughnutCenterPlugin(sentTotal, 'analysées', c)]
     }));
 
-    // 2. Suggestions by Theme (Bar)
+    // 2. Suggestions by Theme (real theme colors + vertical gradients + click-to-filter)
+    var themeColorsArr = data.suggestions_by_theme.colors || [];
     chartInstances.push(new Chart(document.getElementById('chart-theme'), {
       type: 'bar',
       data: {
@@ -188,18 +353,40 @@
         datasets: [{
           label: 'Suggestions',
           data: data.suggestions_by_theme.values,
-          backgroundColor: c.primary,
-          borderRadius: 6,
+          backgroundColor: function (context) {
+            var base = themeColorsArr[context.dataIndex] || c.primary;
+            return makeVerticalGradient(context.chart.ctx, context.chart.chartArea, hexToRgba(base, 0.94), hexToRgba(base, 0.52));
+          },
+          borderRadius: { topLeft: 6, topRight: 6 },
+          borderSkipped: 'bottom',
+          maxBarThickness: 28,
         }]
       },
       options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { x: { grid: { display: false }, ticks: { color: c.text, font: { size: 10 }, maxRotation: 35 } }, y: commonScale }
+        responsive: true,
+        maintainAspectRatio: false,
+        onHover: pointerHover,
+        onClick: function (evt, els) {
+          if (!els.length) return;
+          var tid = (data.suggestions_by_theme.ids || [])[els[0].index];
+          if (tid) window.location.href = suggestionsBaseUrl + '?theme=' + encodeURIComponent(tid);
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: commonTooltip(c, 'suggestion(s)', true, 0),
+        },
+        scales: {
+          x: {
+            border: { display: false },
+            grid: { display: false },
+            ticks: { color: c.text, font: { size: 10 }, maxRotation: 35, minRotation: 0 }
+          },
+          y: dashedYScale
+        }
       }
     }));
 
-    // 3. Monthly Evolution (Line)
+    // 3. Monthly Evolution (gradient area + ringed points)
     chartInstances.push(new Chart(document.getElementById('chart-monthly'), {
       type: 'line',
       data: {
@@ -208,20 +395,47 @@
           label: 'Soumissions',
           data: data.monthly_evolution.values,
           borderColor: c.primary,
-          backgroundColor: c.primaryFill,
+          borderWidth: 2.5,
+          backgroundColor: function (context) {
+            return makeVerticalGradient(
+              context.chart.ctx,
+              context.chart.chartArea,
+              hexToRgba(c.primary, c.dark ? 0.32 : 0.22),
+              hexToRgba(c.primary, 0.0)
+            );
+          },
           fill: true,
-          tension: 0.35,
-          pointRadius: 3,
+          tension: 0.38,
+          pointRadius: 3.5,
+          pointHoverRadius: 6,
+          pointBackgroundColor: c.surface,
+          pointBorderColor: c.primary,
+          pointBorderWidth: 2,
+          pointHoverBackgroundColor: c.primary,
+          pointHoverBorderColor: c.surface,
         }]
       },
       options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { x: { grid: { display: false }, ticks: { color: c.text } }, y: commonScale }
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: commonTooltip(c, 'soumission(s)', false, 0),
+        },
+        scales: {
+          x: {
+            border: { display: false },
+            grid: { display: false },
+            ticks: { color: c.text, font: { family: '"JetBrains Mono", monospace', size: 10 } }
+          },
+          y: dashedYScale
+        }
       }
     }));
 
-    // 4. Status Distribution (Doughnut)
+    var statusTotal = (data.status_distribution.values || []).reduce(function (a, b) { return a + b; }, 0);
+    // 4. Status Doughnut (click-to-filter)
     chartInstances.push(new Chart(document.getElementById('chart-status'), {
       type: 'doughnut',
       data: {
@@ -229,18 +443,35 @@
         datasets: [{
           data: data.status_distribution.values,
           backgroundColor: [c.neutral, c.warning, c.info, c.success],
-          borderWidth: 0,
+          borderColor: c.surface,
+          borderWidth: 3,
+          borderRadius: 6,
+          hoverOffset: 8,
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '62%',
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } } }
-      }
+        cutout: '70%',
+        onHover: pointerHover,
+        onClick: function (evt, els) {
+          if (!els.length) return;
+          var code = (data.status_distribution.codes || [])[els[0].index];
+          if (code) window.location.href = suggestionsBaseUrl + '?status=' + encodeURIComponent(code);
+        },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 14, color: c.text, font: { size: 12 } }
+          },
+          tooltip: commonTooltip(c, 'sugg.', true, 0),
+        }
+      },
+      plugins: [makeDoughnutCenterPlugin(statusTotal, 'suggestions', c)]
     }));
 
-    // 5. Priority Distribution (Bar)
+    // 5. Priority Distribution (semantic gradients + direct counts + click-to-filter)
+    var prioPalette = [c.danger, c.warning, c.info, c.neutral];
     chartInstances.push(new Chart(document.getElementById('chart-priority'), {
       type: 'bar',
       data: {
@@ -248,18 +479,43 @@
         datasets: [{
           label: 'Suggestions',
           data: data.priority_distribution.values,
-          backgroundColor: [c.danger, c.warning, c.info, c.neutral],
-          borderRadius: 6,
+          backgroundColor: function (context) {
+            var base = prioPalette[context.dataIndex] || c.primary;
+            return makeVerticalGradient(context.chart.ctx, context.chart.chartArea, hexToRgba(base, 0.95), hexToRgba(base, 0.55));
+          },
+          borderRadius: { topLeft: 8, topRight: 8 },
+          borderSkipped: 'bottom',
+          maxBarThickness: 48,
         }]
       },
       options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { x: { grid: { display: false }, ticks: { color: c.text } }, y: commonScale }
-      }
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
+        onHover: pointerHover,
+        onClick: function (evt, els) {
+          if (!els.length) return;
+          var code = (data.priority_distribution.codes || [])[els[0].index];
+          if (code) window.location.href = suggestionsBaseUrl + '?priority=' + encodeURIComponent(code);
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: commonTooltip(c, 'suggestion(s)', true, 0),
+        },
+        scales: {
+          x: {
+            border: { display: false },
+            grid: { display: false },
+            ticks: { color: c.text, font: { size: 12, weight: '500' } }
+          },
+          y: dashedYScale
+        }
+      },
+      plugins: [makeValueLabelPlugin('vertical', c, '', 0)]
     }));
 
-    // 6. Average Processing Delay by Theme (Horizontal Bar)
+    // 6. Average Processing Delay by Theme (horizontal gradients + direct day labels + click-to-filter)
+    var delayColorsArr = data.processing_delay_by_theme.colors || [];
     chartInstances.push(new Chart(document.getElementById('chart-delay'), {
       type: 'bar',
       data: {
@@ -267,16 +523,44 @@
         datasets: [{
           label: 'Jours',
           data: data.processing_delay_by_theme.values,
-          backgroundColor: c.info,
+          backgroundColor: function (context) {
+            var base = delayColorsArr[context.dataIndex] || c.info;
+            return makeHorizontalGradient(context.chart.ctx, context.chart.chartArea, hexToRgba(base, 0.52), hexToRgba(base, 0.96));
+          },
           borderRadius: 6,
+          barThickness: 14,
         }]
       },
       options: {
         indexAxis: 'y',
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { x: commonScale, y: { grid: { display: false }, ticks: { color: c.text, font: { size: 10 } } } }
-      }
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { right: 48 } },
+        onHover: pointerHover,
+        onClick: function (evt, els) {
+          if (!els.length) return;
+          var tid = (data.processing_delay_by_theme.ids || [])[els[0].index];
+          if (tid) window.location.href = suggestionsBaseUrl + '?theme=' + encodeURIComponent(tid) + '&status=REALISE';
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: commonTooltip(c, 'jours', false, 1),
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            border: { display: false, dash: [4, 4] },
+            grid: { color: c.grid, tickLength: 0 },
+            ticks: { color: c.text, padding: 6, font: { family: '"JetBrains Mono", monospace', size: 11 } }
+          },
+          y: {
+            border: { display: false },
+            grid: { display: false },
+            ticks: { color: c.text, font: { size: 10.5 } }
+          }
+        }
+      },
+      plugins: [makeValueLabelPlugin('horizontal', c, 'j', 1)]
     }));
   }
 

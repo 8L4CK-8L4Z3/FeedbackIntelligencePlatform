@@ -158,6 +158,11 @@ def get_chart_payloads() -> dict:
     }
     sentiment_distribution = {
         "labels": ["Positif", "Neutre", "Négatif"],
+        "codes": [
+            SentimentAnalysis.Label.POSITIF,
+            SentimentAnalysis.Label.NEUTRE,
+            SentimentAnalysis.Label.NEGATIF,
+        ],
         "values": [
             sent_counts.get(SentimentAnalysis.Label.POSITIF, 0),
             sent_counts.get(SentimentAnalysis.Label.NEUTRE, 0),
@@ -166,13 +171,15 @@ def get_chart_payloads() -> dict:
     }
 
     # 2. Suggestions by theme
-    themes_qs = (
+    themes_qs = list(
         Theme.objects.annotate(cnt=Count("suggestions"))
         .filter(cnt__gt=0)
         .order_by("-cnt", "name")
     )
     suggestions_by_theme = {
         "labels": [t.name for t in themes_qs],
+        "ids": [t.pk for t in themes_qs],
+        "colors": [t.color for t in themes_qs],
         "values": [t.cnt for t in themes_qs],
     }
 
@@ -209,6 +216,12 @@ def get_chart_payloads() -> dict:
     }
     status_distribution = {
         "labels": ["Reçu", "Étudié", "Retenu", "Réalisé"],
+        "codes": [
+            Suggestion.Status.RECU,
+            Suggestion.Status.ETUDIE,
+            Suggestion.Status.RETENU,
+            Suggestion.Status.REALISE,
+        ],
         "values": [
             status_counts.get(Suggestion.Status.RECU, 0),
             status_counts.get(Suggestion.Status.ETUDIE, 0),
@@ -224,6 +237,12 @@ def get_chart_payloads() -> dict:
     }
     priority_distribution = {
         "labels": ["Critique", "Élevée", "Moyenne", "Faible"],
+        "codes": [
+            Suggestion.PriorityLevel.CRITIQUE,
+            Suggestion.PriorityLevel.ELEVEE,
+            Suggestion.PriorityLevel.MOYENNE,
+            Suggestion.PriorityLevel.FAIBLE,
+        ],
         "values": [
             prio_counts.get(Suggestion.PriorityLevel.CRITIQUE, 0),
             prio_counts.get(Suggestion.PriorityLevel.ELEVEE, 0),
@@ -238,6 +257,8 @@ def get_chart_payloads() -> dict:
     delay_themes.sort(key=lambda r: r["avg_total_realise"], reverse=True)
     processing_delay_by_theme = {
         "labels": [r["theme_name"] for r in delay_themes],
+        "ids": [r["theme_id"] for r in delay_themes],
+        "colors": [r["theme_color"] for r in delay_themes],
         "values": [r["avg_total_realise"] for r in delay_themes],
     }
 
