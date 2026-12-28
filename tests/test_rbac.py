@@ -78,3 +78,25 @@ def test_anonymous_author_masked_in_timeline(client, admin_user, employee_user, 
     client.force_login(admin_user)
     resp_admin = client.get(reverse("feedback:detail", args=[s.pk]))
     assert "SecretAuthor" in resp_admin.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_login_quick_fill_only_visible_in_demo_mode(client):
+    from django.test import override_settings
+
+    login_url = reverse("accounts:login")
+
+    with override_settings(DEMO_MODE=False):
+        resp_prod = client.get(login_url)
+        body_prod = resp_prod.content.decode("utf-8")
+        assert resp_prod.status_code == 200
+        assert "Connexion à l'espace feedbacks" in body_prod
+        assert "Pré-remplir en un clic" not in body_prod
+        assert "Admin1234!" not in body_prod
+
+    with override_settings(DEMO_MODE=True):
+        resp_demo = client.get(login_url)
+        body_demo = resp_demo.content.decode("utf-8")
+        assert resp_demo.status_code == 200
+        assert "Pré-remplir en un clic" in body_demo
+        assert "Admin1234!" in body_demo

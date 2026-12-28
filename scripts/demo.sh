@@ -57,6 +57,7 @@ DB_HOST="127.0.0.1"
 DB_PORT="${POSTGRES_PORT:-5432}"
 export DATABASE_URL="postgresql://${DB_USER}:${DB_PASS}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
 export AI_MOCK_MODE
+export DEMO_MODE=True
 export CELERY_TASK_ALWAYS_EAGER=True
 export HF_HOME="${ROOT_DIR}/.hf_cache"
 mkdir -p "$HF_HOME"

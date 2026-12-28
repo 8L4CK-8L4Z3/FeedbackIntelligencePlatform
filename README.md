@@ -183,6 +183,7 @@ uv run celery -A config worker --loglevel=info --concurrency=1
 |----------|-------------------|-------------|
 | `SECRET_KEY` | `dev-insecure-...` | Clé secrète Django (à remplacer en production) |
 | `DEBUG` | `True` (`False` en Docker) | Mode débogage Django |
+| `DEMO_MODE` | `False` (`True` via `demo.sh`) | Affiche le panneau *Pré-remplir en un clic* (comptes de démo) sur `/login/` uniquement si `True` |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,0.0.0.0` | Hôtes autorisés séparés par des virgules |
 | `CSRF_TRUSTED_ORIGINS` | *(vide)* | Origines HTTPS de confiance derrière reverse proxy (ex. `https://demo.exemple.com`) |
 | `DATABASE_URL` | `postgresql://fip_user:fip_pass@db:5432/fip_db` | URL PostgreSQL 19 + `pgvector` |

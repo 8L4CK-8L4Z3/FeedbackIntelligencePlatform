@@ -42,6 +42,7 @@ services:
       CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/1}
       HF_HOME: /cache/huggingface
       DEBUG: ${DEBUG:-False}
+      DEMO_MODE: ${DEMO_MODE:-False}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0}
       CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
     command: >

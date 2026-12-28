@@ -69,6 +69,7 @@ Renseignez `.env` :
 ```env
 SECRET_KEY=<votre-cle-secrète-unique>
 DEBUG=False
+DEMO_MODE=True
 ALLOWED_HOSTS=demo.votre-domaine.com,localhost,127.0.0.1
 CSRF_TRUSTED_ORIGINS=https://demo.votre-domaine.com
 TRUST_PROXY_HEADERS=True
@@ -187,6 +188,7 @@ Si vous ne souhaitez pas administrer de VPS :
 - [ ] Mot de passe PostgreSQL fort ; ports `5432` et `6379` fermés au trafic internet public.
 - [ ] Worker Celery limité à `--concurrency=1` (ou `2` max avec ≥ 6 Go RAM).
 - [ ] Volume persistant monté sur `/cache/huggingface` pour éviter de retélécharger ~500 Mo à chaque redémarrage.
+- [ ] `DEMO_MODE=False` en production interne (activez `DEMO_MODE=True` **uniquement** sur une démo publique/locale pour afficher le pré-remplissage en un clic sur `/login/`).
 - [ ] Sur une démo publique, afficher clairement les identifiants de démonstration et éviter toute donnée RH réelle/confidentielle.
 - [ ] Sauvegarde régulière de PostgreSQL 19 :
   ```bash

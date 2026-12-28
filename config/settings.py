@@ -17,6 +17,7 @@ def _env_bool(name: str, default: bool = False) -> bool:
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-change-me-feedback-intelligence-platform-2026")
 DEBUG = _env_bool("DEBUG", True)
+DEMO_MODE = _env_bool("DEMO_MODE", False)
 
 ALLOWED_HOSTS = [
     h.strip()

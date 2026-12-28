@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.db import transaction
@@ -41,6 +42,7 @@ def login_view(request):
             "form": form,
             "error_message": error_message,
             "next": request.GET.get("next", ""),
+            "demo_mode": settings.DEMO_MODE,
         },
     )
 
