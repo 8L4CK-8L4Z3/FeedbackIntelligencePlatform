@@ -1,9 +1,10 @@
 """Test 8 — Strict Role-Based Access Control enforcement for Employee, HR Manager, Admin."""
 
 import pytest
+from django.test import override_settings
 from django.urls import reverse
 
-from apps.feedback.models import Suggestion, SuggestionGroup
+from apps.feedback.models import StatusHistory, Suggestion, SuggestionGroup
 
 
 @pytest.mark.django_db
@@ -45,8 +46,6 @@ def test_rbac_enforcement_matrix(client, employee_user, hr_user, admin_user, the
 
 @pytest.mark.django_db
 def test_anonymous_author_masked_in_timeline(client, admin_user, employee_user, theme_teletravail):
-    from apps.feedback.models import StatusHistory
-
     admin_user.first_name = "Claire"
     admin_user.last_name = "SecretAuthor"
     admin_user.save()
@@ -82,8 +81,6 @@ def test_anonymous_author_masked_in_timeline(client, admin_user, employee_user, 
 
 @pytest.mark.django_db
 def test_login_quick_fill_only_visible_in_demo_mode(client):
-    from django.test import override_settings
-
     login_url = reverse("accounts:login")
 
     with override_settings(DEMO_MODE=False):

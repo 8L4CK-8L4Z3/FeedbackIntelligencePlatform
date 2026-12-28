@@ -10,7 +10,7 @@ Ce guide explique comment utiliser **PulseRH** selon votre rôle : **Employé**,
 
 ### Se connecter
 1. Ouvrez l'application (par défaut [http://127.0.0.1:8000](http://127.0.0.1:8000) ou le port affiché au démarrage, ex. `8010`).
-2. Saisissez votre identifiant et mot de passe, **ou** cliquez sur l'un des boutons **Pré-remplir en un clic** sur l'écran de connexion :
+2. Saisissez votre identifiant et mot de passe. *(En mode démonstration `DEMO_MODE=True` uniquement, un panneau **Pré-remplir en un clic** est affiché à droite pour les comptes suivants ; il est masqué en production `DEMO_MODE=False`)* :
    - **Administrateur** : `admin` / `Admin1234!` (`ADM-001`)
    - **Responsable RH** : `rh` / `Rh123456!` (`RH-001`)
    - **Employé** : `employe` / `Employe123!` (`EMP-042`)
@@ -80,7 +80,7 @@ Vous disposez de **tout ce que voit l'Employé**, plus le menu **`Rapports et ex
 
 ### 1. Analyser les tendances (`Tableau de bord` & `Analyse des sentiments`)
 - Le **Tableau de bord** affiche les KPI calculés en temps réel depuis PostgreSQL : total des suggestions, total des votes, taux de réalisation (%), délai moyen global, répartition par statut, Top 5 des thèmes et priorités en cours.
-- Les **6 graphiques interactifs Chart.js** : répartition des sentiments, évolution mensuelle (12 mois), suggestions par thème, délai moyen par thème, répartition par statut, distribution des priorités.
+- Les **6 graphiques interactifs Chart.js** : répartition des sentiments (anneau avec total centré), évolution mensuelle en aire dégradée (12 mois), suggestions par thème (couleurs par thème), délai moyen par thème (valeurs en jours affichées en bout de barre), répartition par statut (anneau avec total centré), distribution des priorités (effectifs affichés au-dessus de chaque barre). **Cliquez directement sur une portion ou une barre** (sentiment, thème, statut, priorité) pour filtrer `Toutes les suggestions` automatiquement.
 - Dans **`Analyse des sentiments`** et sur chaque fiche suggestion, les RH voient en plus :
   - Le nom du modèle utilisé (`cmarkea/distilcamembert-base-sentiment` ou mode simulation).
   - La date d'analyse.

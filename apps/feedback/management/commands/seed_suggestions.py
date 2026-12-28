@@ -313,10 +313,7 @@ class Command(BaseCommand):
                     created_at = now - timedelta(days=days_ago, hours=rng.randint(1, 20))
 
                     # Guarantee at least 10 zero-vote suggestions (every 10th item)
-                    if idx % 10 == 9:
-                        target_votes = 0
-                    else:
-                        target_votes = rng.randint(1, 14)
+                    target_votes = 0 if idx % 10 == 9 else rng.randint(1, 14)
 
                     studied_at = None
                     accepted_at = None
@@ -402,7 +399,7 @@ class Command(BaseCommand):
         kw_lists = extract_keywords_tfidf(combined_texts, top_k=5)
         embeddings = embed_passages(combined_texts)
 
-        for s, text, kws, vec in zip(created_suggestions, combined_texts, kw_lists, embeddings):
+        for s, text, kws, vec in zip(created_suggestions, combined_texts, kw_lists, embeddings, strict=True):
             preprocessed = preprocess_text(text, remove_stop_words=True)
             sent = analyze_sentiment(text)
             Suggestion.objects.filter(pk=s.pk).update(

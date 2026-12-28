@@ -39,10 +39,10 @@ FRENCH_STOP_WORDS: frozenset[str] = frozenset(
         "ainsi", "apres", "après", "assez", "avant", "beaucoup", "bien",
         "cependant", "certain", "certaine", "certaines", "certains", "d",
         "l", "m", "n", "s", "t", "c", "j", "y", "a", "à", "ai", "as", "avez",
-        "avons", "ca", "ça", "ceci", "cela", "donc", "duree", "durée", "egalement",
-        "également", "enfin", "ensuite", "etant", "ex", "exemple", "faire",
-        "fais", "faut", "hors", "jusqu", "jusque", "lors", "lorsque", "mal",
-        "malgre", "malgré", "mettre", "mis", "moins", "notamment", "parfois",
+        "avons", "ca", "ça", "ceci", "duree", "durée", "egalement",
+        "également", "enfin", "ensuite", "ex", "exemple", "faire",
+        "fais", "jusqu", "jusque", "lors", "lorsque", "mal",
+        "malgre", "malgré", "mettre", "mis", "notamment", "parfois",
         "permettre", "permet", "permettant", "plutot", "plutôt", "possible",
         "pouvez", "pouvons", "premier", "premiere", "première", "prendre",
         "proposer", "propose", "proposition", "puisque", "quelque", "quelques",
@@ -114,7 +114,7 @@ def extract_keywords_tfidf(texts: list[str], top_k: int = 5) -> list[list[str]]:
             continue
         indices = row.indices
         scores = row.data
-        ranked = sorted(zip(indices, scores), key=lambda pair: pair[1], reverse=True)
+        ranked = sorted(zip(indices, scores, strict=True), key=lambda pair: pair[1], reverse=True)
         keywords_per_doc.append([str(feature_names[i]) for i, _ in ranked[:top_k]])
     return keywords_per_doc
 

@@ -47,7 +47,7 @@ Ce document décrit l'ensemble des **endpoints HTTP / HTMX / JSON**, les **contr
 
 | Méthode | Chemin | Nom Django | Rôle requis | Description |
 |---------|--------|------------|-------------|-------------|
-| `GET`, `POST` | `/login/` | `accounts:login` | Public | Connexion par session (`username`, `password`, champ optionnel `next`). Redirige RH/Admin vers `/` et Employé vers `/suggestions/`. |
+| `GET`, `POST` | `/login/` | `accounts:login` | Public | Connexion par session (`username`, `password`, champ optionnel `next`). Redirige RH/Admin vers `/` et Employé vers `/suggestions/`. Le panneau *Pré-remplir en un clic* est affiché uniquement si `DEMO_MODE=True` (`False` par défaut). |
 | `POST` | `/logout/` | `accounts:logout` | Authentifié | Déconnecte la session active et redirige vers `/login/`. |
 | `GET` | `/administration/` | `accounts:administration` | `ADMIN` | Tableau d'administration : configuration IA/priorités, thèmes et utilisateurs. |
 | `POST` | `/administration/utilisateurs/<int:user_id>/role/` | `accounts:update_user_role` | `ADMIN` | Modifie le rôle (`ADMIN`, `HR_MANAGER`, `EMPLOYEE`), le département et `is_active` d'un utilisateur. |
@@ -118,10 +118,13 @@ Ce document décrit l'ensemble des **endpoints HTTP / HTMX / JSON**, les **contr
 {
   "sentiment_distribution": {
     "labels": ["Positif", "Neutre", "Négatif"],
-    "values": [41, 35, 24]
+    "codes": ["POSITIF", "NEUTRE", "NEGATIF"],
+    "values": [86, 3, 11]
   },
   "suggestions_by_theme": {
     "labels": ["Bien-être au travail", "Collaboration", "..."],
+    "ids": [1, 2, "..."],
+    "colors": ["#EC4899", "#14B8A6", "..."],
     "values": [10, 10, "..."]
   },
   "monthly_evolution": {
@@ -130,20 +133,24 @@ Ce document décrit l'ensemble des **endpoints HTTP / HTMX / JSON**, les **contr
   },
   "status_distribution": {
     "labels": ["Reçu", "Étudié", "Retenu", "Réalisé"],
+    "codes": ["RECU", "ETUDIE", "RETENU", "REALISE"],
     "values": [25, 25, 25, 25]
   },
   "priority_distribution": {
     "labels": ["Critique", "Élevée", "Moyenne", "Faible"],
+    "codes": ["CRITIQUE", "ELEVEE", "MOYENNE", "FAIBLE"],
     "values": [23, 43, 34, 0]
   },
   "processing_delay_by_theme": {
     "labels": ["Communication interne", "Processus internes", "..."],
+    "ids": [3, 9, "..."],
+    "colors": ["#6366F1", "#64748B", "..."],
     "values": [49.0, 47.3, "..."]
   }
 }
 ```
 
-*Note :* `processing_delay_by_theme` inclut uniquement les thèmes ayant au moins une suggestion au statut `REALISE` avec `implemented_at` renseigné.
+*Notes :* `processing_delay_by_theme` inclut uniquement les thèmes ayant au moins une suggestion au statut `REALISE` avec `implemented_at` renseigné. Les champs additifs `codes`, `ids` et `colors` alimentent les couleurs par thème et le filtrage interactif au clic vers `/suggestions/?...`.
 
 ---
 

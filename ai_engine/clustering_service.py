@@ -63,7 +63,7 @@ def run_semantic_clustering(similarity_threshold: float | None = None) -> dict[s
         labels = clustering.fit_predict(matrix).tolist()
 
     clusters: dict[int, list[Suggestion]] = defaultdict(list)
-    for suggestion, cluster_id in zip(candidates, labels):
+    for suggestion, cluster_id in zip(candidates, labels, strict=True):
         clusters[int(cluster_id)].append(suggestion)
 
     protected_skipped = Suggestion.objects.filter(is_manual_override=True).count()

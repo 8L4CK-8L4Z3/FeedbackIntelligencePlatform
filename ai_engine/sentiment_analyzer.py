@@ -157,7 +157,7 @@ def _get_pipeline() -> Any:
     """Lazy-load DistilCamemBERT sentiment pipeline once per process (CPU only)."""
     global _PIPELINE, _MODEL_NAME_LOADED
     model_name = getattr(settings, "AI_SENTIMENT_MODEL", "cmarkea/distilcamembert-base-sentiment")
-    if _PIPELINE is None or _MODEL_NAME_LOADED != model_name:
+    if _PIPELINE is None or model_name != _MODEL_NAME_LOADED:
         from transformers import pipeline
 
         logger.info("Chargement du modèle de sentiment '%s' (CPU)...", model_name)

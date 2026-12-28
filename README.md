@@ -16,7 +16,8 @@ Plateforme interne complète de gestion des suggestions employés alimentée par
 
 ## Fonctionnalités clés
 
-- **Tableau de bord analytique (100 % dynamique) :** KPI calculés en temps réel depuis PostgreSQL + 6 graphiques interactifs Chart.js réactifs aux thèmes clair/sombre.
+- **Tableau de bord analytique (100 % dynamique) :** KPI calculés en temps réel depuis PostgreSQL + 6 graphiques interactifs Chart.js (dégradés, anneaux segmentés avec total centré, étiquettes directes, tooltips pourcentage, **cliquer pour filtrer** vers `/suggestions/` et réactivité clair/sombre).
+- **Écran de connexion sécurisé (`DEMO_MODE`) :** Le panneau *Pré-remplir en un clic* (comptes de démo) est strictement masqué par défaut (`DEMO_MODE=False`) et affiché uniquement lorsque `DEMO_MODE=True` (`scripts/demo.sh` et démos publiques).
 - **Gestion des suggestions & recherche française tolérante :** Full-Text Search PostgreSQL (`config="french"`), `unaccent`, trigrammes `pg_trgm` (fautes de frappe), lookup direct `FB-XXX`, filtres multi-critères, pagination et textes originaux **strictement immuables**.
 - **Anonymat & intégrité des votes :** Option d'anonymat côté UI, anti-double vote atomique (`select_for_update()` + `F("vote_count") + 1` + `UniqueConstraint` DB + HTTP `409 Conflict` + toast d'erreur et animation shake).
 - **Moteur IA CPU-only (`ai_engine/`) :**
@@ -60,7 +61,7 @@ FeedbackIntelligencePlatform/
 │   ├── API_DOCS.md          # Documentation technique & API complète
 │   ├── DEPLOYMENT.md        # Guide d'hébergement démo complète avec IA réelle
 │   └── USER_GUIDE.md        # Guide utilisateur par rôle (Employé, RH, Admin)
-├── tests/                   # 8 tests obligatoires pytest-django
+├── tests/                   # Suite pytest-django (10 tests obligatoires + RBAC/DEMO_MODE)
 ├── package.json             # Raccourcis de commandes (zéro dépendance npm)
 ├── pyproject.toml           # Dépendances uv (index PyTorch CPU explicite)
 ├── uv.lock
@@ -214,7 +215,7 @@ Les tests s'appuient sur `config.settings_test` (`AI_MOCK_MODE=True`, `CELERY_TA
 5. **`tests/test_workflow.py`** — Transitions `Reçu → Étudié → Retenu → Réalisé` + `StatusHistory` + jalons.
 6. **`tests/test_analytics.py`** — Exactitude des délais moyens par étape et par thème (réalisées vs en cours).
 7. **`tests/test_reporting.py`** — Exports filtrés CSV (`utf-8-sig`), Excel (`.xlsx`) et PDF (`WeasyPrint` + `matplotlib`).
-8. **`tests/test_rbac.py`** — Matrice d'accès stricte Employé / Responsable RH / Administrateur.
+8. **`tests/test_rbac.py`** — Matrice d'accès stricte Employé / Responsable RH / Administrateur, masquage d'auteur anonyme dans la timeline et affichage de *Pré-remplir en un clic* uniquement lorsque `DEMO_MODE=True`.
 
 ---
 

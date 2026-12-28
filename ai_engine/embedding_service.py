@@ -96,7 +96,7 @@ def _mock_embed(text: str) -> list[float]:
 def _get_model() -> Any:
     global _MODEL, _MODEL_NAME_LOADED
     model_name = getattr(settings, "AI_EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
-    if _MODEL is None or _MODEL_NAME_LOADED != model_name:
+    if _MODEL is None or model_name != _MODEL_NAME_LOADED:
         from sentence_transformers import SentenceTransformer
 
         logger.info("Chargement du modèle d'embeddings '%s' (CPU)...", model_name)

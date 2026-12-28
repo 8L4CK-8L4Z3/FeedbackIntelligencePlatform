@@ -1,70 +1,135 @@
-# Guide d'hébergement & démo complète avec IA réelle — PulseRH
+# Guide d'hébergement & démo en ligne — PulseRH
 
-Ce guide présente comment déployer **Feedback Intelligence Platform (PulseRH)** en ligne avec **toutes ses fonctionnalités actives** :
-- **PostgreSQL 19** + `pgvector`, `unaccent`, `pg_trgm`
-- **Redis 7** + worker **Celery** (`--concurrency=1`)
-- **Moteur IA réel (CPU-only)** : `cmarkea/distilcamembert-base-sentiment` + `intfloat/multilingual-e5-small`
-- **Exports complets** : CSV (`utf-8-sig`), Excel (`openpyxl`), PDF exécutif (`WeasyPrint` + `matplotlib`)
+Ce guide présente **toutes les options réalistes** pour héberger **Feedback Intelligence Platform (PulseRH)** — y compris **100 % gratuitement sans Oracle Cloud et sans carte bancaire**, ainsi que l'explication exacte des limites de **Cloudflare Free Tier**.
 
 Pour la configuration générale du projet, consultez [README.md](../README.md).
 
 ---
 
-## 1. Besoins matériels pour l'IA réelle
+## 1. Tableau comparatif rapide
 
-Même sans GPU et avec PyTorch CPU-only (aucune roue CUDA), les modèles transformers résident en RAM dès la première analyse :
+| Option | Coût | Carte requise ? | IA réelle ? | PostgreSQL + `pgvector` | Recommandation |
+|--------|------|-----------------|-------------|-------------------------|----------------|
+| **Hugging Face Spaces + Neon** | **\$0 / mois** | **Non** | **Oui** (ou Mock) | Neon gratuit (1 Go) | **Meilleure option 100 % gratuite sans Oracle** |
+| **Render Free + Neon** | **\$0 / mois** | **Non** | Non (Mock uniquement) | Neon gratuit (1 Go) | Alternative légère sans PyTorch |
+| **Cloudflare Tunnel + PC local** | **\$0 / mois** | **Non** | **Oui** (local) | PG 19 local | Démo temporaire depuis votre machine |
+| **Cloudflare Workers Free seul** | — | — | **Non** | **Non** (`pgvector` / Django) | **Non compatible** (voir section 3) |
+| **Oracle Cloud Always Free (ARM)** | **\$0 / mois** | Oui (vérif.) | **Oui** | PG 19 Docker | Stack complète 24/7 si votre compte passe |
+| **Hetzner CX22 + Docker Compose** | ~€4–5 / mois | Oui | **Oui** | PG 19 Docker | Meilleure option payante ultra-fiable |
+| **Railway / Render Standard** | ~\$15–\$55 / mois | Oui | **Oui** | Postgres managé | PaaS clé en main |
+
+---
+
+## 2. Options 100 % gratuites SANS Oracle et SANS carte bancaire
+
+### Option A (recommandée) — Hugging Face Spaces (Docker) + Neon
+
+**Pourquoi c'est la meilleure option gratuite sans Oracle :**
+- **Hugging Face Spaces (CPU Basic)** offre **2 vCPU et 16 Go de RAM gratuitement**, sans carte bancaire.
+- **Neon (Free Tier)** fournit PostgreSQL managé avec `pgvector`, `unaccent` et `pg_trgm` (**1 Go de stockage**, **100 CU-heures/mois**) et se réveille automatiquement en quelques centaines de millisecondes (contrairement à Supabase Free qui se met en pause définitive après 7 jours d'inactivité).
+- Aucun serveur Redis requis grâce à `CELERY_TASK_ALWAYS_EAGER=True`.
+- Fonctionne aussi bien en mode **IA simulée** (`AI_MOCK_MODE=True`, démarrage ~3 s) qu'en mode **IA réelle** (`AI_MOCK_MODE=False`, téléchargement rapide depuis le réseau Hugging Face).
+
+#### Adaptations pour déployer sur Hugging Face Spaces
+
+1. Créez une base gratuite sur Neon et copiez sa chaîne `DATABASE_URL` (`postgresql://...?sslmode=require`).
+2. Créez un Space (SDK **`Docker`**, matériel **`CPU basic — Free`**).
+3. Dans le Space, exposez le port **`7860`**, utilisez un utilisateur non-root (`UID 1000`), définissez `HF_HOME=/tmp/huggingface`, et démarrez avec :
+   ```sh
+   uv run --no-sync python manage.py migrate --noinput && \
+   uv run --no-sync python manage.py seed_suggestions && \
+   uv run --no-sync gunicorn config.wsgi:application --bind 0.0.0.0:7860 --workers 1 --threads 4 --timeout 180
+   ```
+4. Ajoutez ces **Space Secrets / Variables** :
+   ```env
+   SECRET_KEY=<cle-secrète-aléatoire-unique>
+   DEBUG=False
+   DEMO_MODE=True
+   ALLOWED_HOSTS=.hf.space,localhost,127.0.0.1
+   CSRF_TRUSTED_ORIGINS=https://*.hf.space
+   TRUST_PROXY_HEADERS=True
+   DATABASE_URL=<votre-url-neon-sslmode-require>
+   CELERY_TASK_ALWAYS_EAGER=True
+   AI_MOCK_MODE=True   # passez à False pour l'IA réelle (pensez au seuil 0.88)
+   HF_HOME=/tmp/huggingface
+   ```
+5. **Limite à connaître :** un Space gratuit s'endort après ~48 h sans visite (le réveil automatique prend ~20–60 s).
+
+---
+
+### Option B — Render Free (512 Mo RAM) + Neon *(mode Mock IA uniquement)*
+
+Si vous préférez un déploiement Git direct hors Hugging Face, **uniquement avec `AI_MOCK_MODE=True`** :
+- **Render Free Web Service** offre **512 Mo RAM** (sans carte bancaire).
+- **Important :** ne installez **pas** PyTorch/Transformers/Sentence-Transformers sur 512 Mo RAM (OOM-kill garanti) — créez un `requirements-demo.txt` allégé sans les paquets ML, activez `AI_MOCK_MODE=True` + `CELERY_TASK_ALWAYS_EAGER=True`, et branchez Neon (`DATABASE_URL`).
+- Le service se met en veille après ~15 min d'inactivité (premier chargement ~30–60 s).
+
+---
+
+### Option C — Démo locale exposée gratuitement via Cloudflare Tunnel
+
+Si vous souhaitez montrer la **vraie stack complète (PostgreSQL 19 + Redis + Celery + IA réelle)** pendant une soutenance ou un entretien, **sans rien héberger** :
+
+```bash
+# 1. Démarrez la stack locale
+cd FeedbackIntelligencePlatform
+WEB_PORT=8010 docker compose up -d
+
+# 2. Exposez-la en HTTPS gratuitement avec cloudflared (URL temporaire *.trycloudflare.com)
+cloudflared tunnel --url http://127.0.0.1:8010
+```
+
+Ajoutez temporairement `CSRF_TRUSTED_ORIGINS=https://*.trycloudflare.com` et `ALLOWED_HOSTS=*` (démo locale uniquement) puis redémarrez `web`.
+
+---
+
+## 3. Pourquoi Cloudflare Free Tier *seul* ne peut pas héberger Django + PulseRH
+
+Cloudflare est excellent comme proxy/CDN/DNS/Tunnel, mais **son offre gratuite Workers ne peut pas exécuter cette application seule** (même en `AI_MOCK_MODE=True`) :
+
+1. **Limite CPU Free Tier (10 ms par requête) :** le démarrage de Django via Python Workers (Pyodide/WebAssembly) dépasse largement les `10 ms` gratuits. Même Cloudflare recommande officiellement le plan **Workers Paid (\$5/mois)** pour `django-cf`.
+2. **Base de données incompatible :** **Cloudflare D1** est basé sur SQLite (pas de PostgreSQL, pas de `pgvector`, pas de `unaccent`, pas de `pg_trgm`, pas de Full-Text Search français, et pas de transactions complètes).
+3. **Dépendances natives C/Linux :** `WeasyPrint` (Pango/Cairo/GDK-Pixbuf), `matplotlib`, `psycopg`, `scikit-learn` et `PyTorch` ne fonctionnent pas dans Pyodide/V8.
+4. **Cloudflare Containers** (qui permettrait un vrai conteneur Docker Linux) requiert également le plan **Workers Paid (\$5/mois + facturation à l'usage)**.
+
+> **En résumé :** utilisez **Cloudflare gratuitement** pour le DNS, le HTTPS/WAF ou **Cloudflare Tunnel**, mais hébergez le conteneur Python sur **Hugging Face Spaces (gratuit)** ou un **VPS**.
+
+---
+
+## 4. Besoins matériels pour la stack complète avec IA réelle
 
 | Composant | RAM estimée (actif) | Remarques |
 |-----------|---------------------|-----------|
 | `web` (Gunicorn, 2 workers) | ~250–350 Mo | Rendu Django/HTMX, Chart.js JSON, WeasyPrint |
-| `worker` Celery (`--concurrency=1`) | ~900–1 300 Mo | Charge DistilCamemBERT + multilingual-e5-small (CPU) |
+| `worker` Celery (`--concurrency=1`) | ~900–1 300 Mo | DistilCamemBERT + multilingual-e5-small (CPU) |
 | `db` (PostgreSQL 19 + `pgvector`) | ~150–300 Mo | Index HNSW 384 dim. + FTS français |
 | `redis` (Redis 7) | ~30–50 Mo | Broker Celery |
 | **Total recommandé** | **4 Go RAM / 2 vCPU** | **Minimum strict : 2 Go RAM + 2 Go swap** |
 
-> **Attention :** les offres gratuites PaaS à **512 Mo de RAM** (ex. Render Free, Fly.io 512 Mo) subiront un **OOM-kill** immédiat au chargement des modèles Hugging Face.
-
-**Stockage disque :** prévoyez au moins **15–20 Go** (image Docker + ~500 Mo de cache `hf_cache` persistant + données PostgreSQL 19).
-
 ---
 
-## 2. Option 1 (recommandée) — VPS + Docker Compose + Caddy (HTTPS auto)
+## 5. Option VPS + Docker Compose + Caddy (HTTPS auto, 24/7)
 
-C'est la solution la plus fidèle : **zéro modification d'architecture**, les 4 services (`db`, `redis`, `web`, `worker`) et le volume `hf_cache` fonctionnent exactement comme en local.
-
-### Fournisseurs adaptés
-
-| Fournisseur | Configuration | Coût indicatif | Remarques |
-|-------------|---------------|----------------|-----------|
-| **Oracle Cloud Always Free** | VM ARM Ampere A1 (jusqu'à 4 OCPU / **24 Go RAM**) | **\$0 / mois** | Excellent pour une démo gratuite 24/7. `pgvector/pgvector:pg19` et PyTorch CPU supportent `linux/arm64`. |
-| **Hetzner Cloud CX22** | 2 vCPU x86 / **4 Go RAM** / 40 Go SSD | **~€4–5 / mois** | Très simple, rapide et fiable en Europe. |
-| **OVH / DigitalOcean / Scaleway** | 2 vCPU / **4 Go RAM** | **~€12–24 / mois** | Bonnes alternatives managées UE. |
-
-### Étapes de déploiement
-
-#### 1. Préparer le serveur (Ubuntu 24.04)
+Si vous utilisez un VPS Linux (ex. **Hetzner Cloud CX22** ~€4–5/mois pour 4 Go RAM, ou **Oracle Cloud Always Free** *Ampere A1* — 2 OCPU / **12 Go RAM** pour les nouveaux comptes) :
 
 ```bash
-# Installer Docker + Docker Compose plugin et Caddy
+# 1. Installer Docker + Caddy
 curl -fsSL https://get.docker.com | sh
 sudo apt-get update && sudo apt-get install -y caddy
-```
 
-#### 2. Cloner le dépôt et configurer `.env`
-
-```bash
+# 2. Cloner et configurer
 git clone https://github.com/<votre-utilisateur>/FeedbackIntelligencePlatform.git
 cd FeedbackIntelligencePlatform
 cp .env.example .env
 ```
 
-Générez une clé secrète forte et un mot de passe PostgreSQL :
+Générez une clé secrète forte :
 
 ```bash
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-Renseignez `.env` :
+Configurez `.env` :
 
 ```env
 SECRET_KEY=<votre-cle-secrète-unique>
@@ -88,18 +153,13 @@ AI_MOCK_MODE=False
 HF_HOME=/cache/huggingface
 ```
 
-> **Note importante PostgreSQL 19 :** [docker-compose.yml](../docker-compose.yml) monte le volume sur `/var/lib/postgresql` (et non `/var/lib/postgresql/data`), conformément au changement structurel de PostgreSQL 18+/19 (`PGDATA=/var/lib/postgresql/19/docker`).
-
-#### 3. Construire et démarrer la stack
+> **Note PostgreSQL 19 :** [docker-compose.yml](../docker-compose.yml) monte le volume sur `/var/lib/postgresql` (et non `/var/lib/postgresql/data`), conformément à PostgreSQL 18+/19 (`PGDATA=/var/lib/postgresql/19/docker`).
 
 ```bash
+# 3. Démarrer la stack
 WEB_PORT=8000 docker compose up --build -d
-docker compose ps
-```
 
-#### 4. Initialiser les 100 suggestions et calibrer le clustering réel
-
-```bash
+# 4. Initialiser les 100 suggestions et calibrer le clustering E5 réel (seuil 0.88)
 docker compose exec web uv run --no-sync python manage.py seed_suggestions
 docker compose exec web uv run --no-sync python manage.py shell -c "
 from apps.feedback.models import PriorityConfig
@@ -111,11 +171,7 @@ print(run_semantic_clustering(similarity_threshold=0.88))
 "
 ```
 
-Le premier lancement télécharge automatiquement `cmarkea/distilcamembert-base-sentiment` et `intfloat/multilingual-e5-small` dans le volume persistant `hf_cache`.
-
-#### 5. Configurer HTTPS automatique avec Caddy
-
-Remplacez `/etc/caddy/Caddyfile` :
+Reverse proxy Caddy (`/etc/caddy/Caddyfile`) :
 
 ```caddyfile
 demo.votre-domaine.com {
@@ -123,74 +179,20 @@ demo.votre-domaine.com {
 }
 ```
 
-Puis rechargez Caddy :
-
-```bash
-sudo systemctl reload caddy
-```
-
-*(Pour éviter d'exposer PostgreSQL et Redis à l'extérieur, vérifiez votre pare-feu `ufw` — seuls les ports `22`, `80` et `443` doivent être ouverts au public.)*
-
-#### 6. (Optionnel) Réinitialisation quotidienne de la démo publique
-
-Pour garder une démo publique propre, ajoutez une tâche cron (`crontab -e`) :
-
-```cron
-0 4 * * * cd /chemin/vers/FeedbackIntelligencePlatform && docker compose exec -T web uv run --no-sync python manage.py seed_suggestions --reset >/dev/null 2>&1
-```
+Puis `sudo systemctl reload caddy`. *(Fermez les ports `5432` et `6379` au public via `ufw` — exposez uniquement `22`, `80` et `443`.)*
 
 ---
 
-## 3. Option 2 — Conteneur gratuit sans carte bancaire : Hugging Face Spaces
+## 6. Checklist sécurité & exploitation avant mise en ligne
 
-Idéal pour partager un lien de démo publique à **\$0 / mois** avec **16 Go de RAM / 2 vCPU** (palier gratuit Docker Space).
-
-### Architecture recommandée
-
-- **Compute IA + Web :** Hugging Face Space (SDK `Docker`, palier CPU Basic gratuit : 2 vCPU, **16 Go RAM**).
-- **Base de données externe :** PostgreSQL managé avec `pgvector` (palier gratuit **Neon** ou **Supabase**).
-- **Tâches IA :** exécution synchrone via `CELERY_TASK_ALWAYS_EAGER=True` (aucun serveur Redis requis ; la RAM du Space suffit largement).
-
-### Adaptations mineures requises
-
-1. **Port `7860` :** HF Spaces route le trafic HTTP vers le port `7860`. Lancez Gunicorn avec `--bind 0.0.0.0:7860 --workers 1 --threads 4 --timeout 180` (1 worker évite de dupliquer les modèles en RAM en mode eager).
-2. **Utilisateur non-root (`UID 1000`) :** créez un utilisateur `user` (UID `1000`) dans votre `Dockerfile` Space et définissez `HF_HOME=/tmp/huggingface`.
-3. **Variables / Secrets HF Space :**
-   - `DATABASE_URL` : URL PostgreSQL (`?sslmode=require`) fournie par Neon/Supabase.
-   - `SECRET_KEY` : clé secrète unique.
-   - `DEBUG=False`
-   - `ALLOWED_HOSTS=.hf.space,localhost,127.0.0.1`
-   - `CSRF_TRUSTED_ORIGINS=https://*.hf.space`
-   - `TRUST_PROXY_HEADERS=True`
-   - `AI_MOCK_MODE=False`
-   - `CELERY_TASK_ALWAYS_EAGER=True`
-4. **Limites à connaître :** un Space gratuit se met en veille après ~48 h d'inactivité (le réveil prend 20–60 s). Vérifiez également que votre fournisseur Postgres externe propose PostgreSQL 18/19 (ou 16/17 — le code SQL/ORM et `pgvector` restent compatibles).
-
----
-
-## 4. Option 3 — PaaS managé (Railway / Render / Coolify)
-
-Si vous ne souhaitez pas administrer de VPS :
-
-| Plateforme | Architecture | Coût estimé / mois | Points forts |
-|------------|--------------|--------------------|--------------|
-| **Railway** | Service `web` + `worker` (`--concurrency=1`) + plugin Postgres `pgvector` + Redis + volume `/cache/huggingface` | ~\$15–\$25 | Déploiement Git simple, facturation à l'usage. |
-| **Render** | `web` Standard (2 Go) + Background Worker Standard (2 Go) + Render Postgres (`pgvector`) + Redis + Disk persistant | ~\$30–\$55 | Gestion managée complète, HTTPS auto. |
-| **Coolify** (auto-hébergé sur VPS Hetzner) | Déploie directement `docker-compose.yml` avec UI web, logs et TLS | **~€4–5** (prix du VPS) | Meilleur compromis confort PaaS / prix VPS. |
-
----
-
-## 5. Checklist sécurité & exploitation avant mise en ligne
-
-- [ ] `DEBUG=False` et `SECRET_KEY` aléatoire unique (ne jamais laisser la valeur par défaut).
+- [ ] `DEBUG=False` et `SECRET_KEY` aléatoire unique.
+- [ ] `DEMO_MODE=False` en production interne (activez `DEMO_MODE=True` **uniquement** sur une démo publique/locale pour afficher le pré-remplissage en un clic sur `/login/`).
 - [ ] `ALLOWED_HOSTS` restreint à votre domaine exact.
 - [ ] `CSRF_TRUSTED_ORIGINS` renseigné avec `https://` et `TRUST_PROXY_HEADERS=True`.
-- [ ] Mot de passe PostgreSQL fort ; ports `5432` et `6379` fermés au trafic internet public.
+- [ ] Mot de passe PostgreSQL fort ; ports `5432` et `6379` fermés à Internet.
 - [ ] Worker Celery limité à `--concurrency=1` (ou `2` max avec ≥ 6 Go RAM).
-- [ ] Volume persistant monté sur `/cache/huggingface` pour éviter de retélécharger ~500 Mo à chaque redémarrage.
-- [ ] `DEMO_MODE=False` en production interne (activez `DEMO_MODE=True` **uniquement** sur une démo publique/locale pour afficher le pré-remplissage en un clic sur `/login/`).
-- [ ] Sur une démo publique, afficher clairement les identifiants de démonstration et éviter toute donnée RH réelle/confidentielle.
-- [ ] Sauvegarde régulière de PostgreSQL 19 :
+- [ ] Volume persistant monté sur `/cache/huggingface` en mode IA réelle.
+- [ ] Sauvegarde PostgreSQL 19 :
   ```bash
   docker compose exec -T db pg_dump -U fip_user fip_db > backup_fip_pg19.sql
   ```
