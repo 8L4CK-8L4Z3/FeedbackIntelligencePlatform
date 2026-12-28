@@ -44,16 +44,16 @@
 <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-gutter-md dark:shadow-sheen">
   <form method="post" action="{% url 'feedback:merge_groups' %}" class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
     {% csrf_token %}
-    <div class="md:col-span-5 space-y-1">
+    <div class="md:col-span-12 space-y-1">
       <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Groupes sources à fusionner</label>
-      <select name="source_group_ids" multiple size="3" required
+      <select name="source_group_ids" multiple size="4" required
               class="w-full px-2 py-1 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
         {% for g in groups %}
         <option value="{{ g.pk }}">{{ g.name }} ({{ g.suggestion_count }} sugg. · {{ g.total_votes }} votes)</option>
         {% endfor %}
       </select>
     </div>
-    <div class="md:col-span-4 space-y-1">
+    <div class="md:col-span-8 space-y-1">
       <label class="block font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Groupe cible (conserve tout)</label>
       <select name="target_group_id" required
               class="w-full px-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
@@ -63,8 +63,8 @@
         {% endfor %}
       </select>
     </div>
-    <div class="md:col-span-3">
-      <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded-control bg-light-primary-tint dark:bg-dark-primary-tint border border-light-primary dark:border-dark-primary text-light-on-primary-tint dark:text-dark-on-primary-tint font-label text-label-lg hover:opacity-90">
+    <div class="md:col-span-4">
+      <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded-control bg-light-primary-tint dark:bg-dark-primary-tint border border-light-primary dark:border-dark-primary text-light-on-primary-tint dark:text-dark-on-primary-tint font-label text-label-lg hover:opacity-90 whitespace-nowrap">
         <span class="material-symbols-outlined text-[18px]">merge</span>
         Fusionner les groupes
       </button>
@@ -74,7 +74,7 @@
 {% endif %}
 
 <!-- Cluster Bento Cards -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-start">
   {% for g in groups %}
   <article id="group-{{ g.pk }}" class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad flex flex-col gap-gutter-sm dark:shadow-sheen">
     <div class="flex items-start justify-between gap-2">

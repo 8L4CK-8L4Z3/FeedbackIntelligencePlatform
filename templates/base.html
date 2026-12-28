@@ -32,7 +32,7 @@
   {% block extra_head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-      class="min-h-screen bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface font-body antialiased flex flex-col lg:flex-row"
+      class="min-h-screen bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface font-body antialiased flex flex-col {% if user.is_authenticated %}lg:flex-row{% endif %}"
       x-data="appShell()"
       @show-toast.window="addToast($event.detail)">
 
@@ -43,7 +43,7 @@
 
   <!-- Left Navigation Rail -->
   <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-         class="fixed lg:sticky lg:top-0 inset-y-0 left-0 z-40 w-64 shrink-0 bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col h-screen transition-transform duration-200 ease-out">
+         class="fixed lg:sticky lg:top-0 inset-y-0 left-0 z-40 w-[264px] shrink-0 bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col h-screen transition-transform duration-200 ease-out">
     <!-- Brand -->
     <div class="px-card-pad py-gutter-md border-b border-light-border dark:border-dark-border flex items-center justify-between">
       <a href="{% url 'analytics:dashboard' %}" class="flex items-center gap-gutter-sm min-w-0">
@@ -62,75 +62,75 @@
     </div>
 
     <!-- Main Navigation (8 required French labels) -->
-    <nav class="flex-1 overflow-y-auto p-gutter-md space-y-gutter-xs" aria-label="Navigation principale">
+    <nav class="flex-1 overflow-y-auto px-3 py-gutter-md space-y-gutter-xs" aria-label="Navigation principale">
       <div class="px-gutter-sm pb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Navigation</div>
 
       <a href="{% url 'analytics:dashboard' %}"
-         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'dashboard' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
-        <span class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'dashboard' %}text-light-primary dark:text-dark-primary-hover{% endif %}">dashboard</span>
-          <span>Tableau de bord</span>
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'dashboard' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'dashboard' %}text-light-primary dark:text-dark-primary-hover{% endif %}">dashboard</span>
+          <span class="whitespace-nowrap truncate">Tableau de bord</span>
         </span>
       </a>
 
       <a href="{% url 'feedback:list' %}"
-         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'suggestions' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
-        <span class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'suggestions' %}text-light-primary dark:text-dark-primary-hover{% endif %}">forum</span>
-          <span>Toutes les suggestions</span>
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'suggestions' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'suggestions' %}text-light-primary dark:text-dark-primary-hover{% endif %}">forum</span>
+          <span class="whitespace-nowrap truncate">Toutes les suggestions</span>
         </span>
-        <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded-chip bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary tabular-nums">{{ sidebar_suggestion_count|default:0 }}</span>
+        <span class="shrink-0 font-mono text-mono-sm px-1.5 py-0.5 rounded-chip bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary tabular-nums">{{ sidebar_suggestion_count|default:0 }}</span>
       </a>
 
       <a href="{% url 'feedback:groups' %}"
-         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'groups' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
-        <span class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'groups' %}text-light-primary dark:text-dark-primary-hover{% endif %}">hub</span>
-          <span>Groupes intelligents</span>
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'groups' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'groups' %}text-light-primary dark:text-dark-primary-hover{% endif %}">hub</span>
+          <span class="whitespace-nowrap truncate">Groupes intelligents</span>
         </span>
       </a>
 
       <a href="{% url 'feedback:sentiments' %}"
-         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'sentiments' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
-        <span class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'sentiments' %}text-light-primary dark:text-dark-primary-hover{% endif %}">psychology</span>
-          <span>Analyse des sentiments</span>
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'sentiments' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'sentiments' %}text-light-primary dark:text-dark-primary-hover{% endif %}">psychology</span>
+          <span class="whitespace-nowrap truncate">Analyse des sentiments</span>
         </span>
       </a>
 
       <a href="{% url 'feedback:priorities' %}"
-         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'priorities' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
-        <span class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'priorities' %}text-light-primary dark:text-dark-primary-hover{% endif %}">priority_high</span>
-          <span>Priorités</span>
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'priorities' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'priorities' %}text-light-primary dark:text-dark-primary-hover{% endif %}">priority_high</span>
+          <span class="whitespace-nowrap truncate">Priorités</span>
         </span>
       </a>
 
       <a href="{% url 'analytics:realizations' %}"
-         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'realizations' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
-        <span class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'realizations' %}text-light-primary dark:text-dark-primary-hover{% endif %}">timeline</span>
-          <span>Suivi des réalisations</span>
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'realizations' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'realizations' %}text-light-primary dark:text-dark-primary-hover{% endif %}">timeline</span>
+          <span class="whitespace-nowrap truncate">Suivi des réalisations</span>
         </span>
       </a>
 
       {% if user.is_hr_or_admin %}
       <div class="pt-gutter-sm px-gutter-sm pb-gutter-xs font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Pilotage</div>
       <a href="{% url 'reporting:index' %}"
-         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'reports' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
-        <span class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'reports' %}text-light-primary dark:text-dark-primary-hover{% endif %}">assessment</span>
-          <span>Rapports et exportations</span>
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'reports' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'reports' %}text-light-primary dark:text-dark-primary-hover{% endif %}">assessment</span>
+          <span class="whitespace-nowrap truncate">Rapports et exportations</span>
         </span>
       </a>
       {% endif %}
 
       {% if user.is_admin %}
       <a href="{% url 'accounts:administration' %}"
-         class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'admin' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
-        <span class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-headline-md {% if active_nav == 'admin' %}text-light-primary dark:text-dark-primary-hover{% endif %}">admin_panel_settings</span>
-          <span>Administration</span>
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'admin' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'admin' %}text-light-primary dark:text-dark-primary-hover{% endif %}">admin_panel_settings</span>
+          <span class="whitespace-nowrap truncate">Administration</span>
         </span>
       </a>
       {% endif %}
@@ -175,10 +175,10 @@
       </div>
 
       <!-- Global French Search -->
-      <form method="get" action="{% url 'feedback:list' %}" class="hidden md:flex items-center relative flex-1 max-w-sm mx-gutter-sm">
+      <form method="get" action="{% url 'feedback:list' %}" class="hidden md:flex items-center relative flex-1 max-w-md mx-gutter-sm">
         <span class="material-symbols-outlined absolute left-3 text-light-on-surface-muted dark:text-dark-on-surface-muted text-[18px] pointer-events-none">search</span>
         <input type="search" name="q" value="{{ request.GET.q|default:'' }}"
-               placeholder="Rechercher une suggestion, un mot-clé, FB-042..."
+               placeholder="Rechercher (mot-clé, FB-042)..."
                class="w-full pl-9 pr-3 py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted font-body text-body-sm focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
       </form>
 
@@ -205,7 +205,7 @@
       </div>
     </header>
 
-    <main class="flex-1 p-gutter-md lg:p-gutter-lg max-w-7xl w-full mx-auto space-y-gutter-md">
+    <main class="flex-1 p-gutter-md xl:p-gutter-lg max-w-[1400px] w-full mx-auto space-y-gutter-md">
       {% block content %}{% endblock %}
     </main>
   </div>

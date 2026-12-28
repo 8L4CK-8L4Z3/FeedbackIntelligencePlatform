@@ -12,34 +12,34 @@
         hx-indicator="#table-loading"
         hx-trigger="change, submit, keyup delay:350ms from:#search-input"
         class="space-y-gutter-sm">
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-center">
-      <div class="md:col-span-5 relative flex items-center">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-gutter-sm items-center">
+      <div class="sm:col-span-2 xl:col-span-4 relative flex items-center">
         <span class="material-symbols-outlined absolute left-3 text-light-on-surface-muted dark:text-dark-on-surface-muted text-[18px] pointer-events-none">search</span>
         <input id="search-input" type="search" name="q" value="{{ filters.q }}"
                placeholder="Rechercher par mot-clé, texte ou ID (FB-042)..."
-               class="w-full pl-9 pr-3 py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted font-body text-body-sm focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
+               class="w-full h-[38px] pl-9 pr-3 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted font-body text-body-sm focus:outline-none focus:border-light-primary dark:focus:border-dark-primary">
       </div>
-      <div class="md:col-span-3">
+      <div class="xl:col-span-3">
         <select name="theme" aria-label="Filtrer par thème"
-                class="w-full px-gutter-sm py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface font-body text-body-sm">
+                class="w-full h-[38px] px-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface font-body text-body-sm">
           <option value="">Tous les thèmes ({{ themes|length }})</option>
           {% for t in themes %}
           <option value="{{ t.pk }}" {% if filters.theme == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
           {% endfor %}
         </select>
       </div>
-      <div class="md:col-span-2">
+      <div class="xl:col-span-2">
         <select name="status" aria-label="Filtrer par statut"
-                class="w-full px-gutter-sm py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface font-body text-body-sm">
+                class="w-full h-[38px] px-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface font-body text-body-sm">
           <option value="">Tous statuts</option>
           {% for code, label in statuses %}
           <option value="{{ code }}" {% if filters.status == code %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
-      <div class="md:col-span-2">
+      <div class="xl:col-span-3">
         <select name="sentiment" aria-label="Filtrer par sentiment"
-                class="w-full px-gutter-sm py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface font-body text-body-sm">
+                class="w-full h-[38px] px-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface dark:text-dark-on-surface font-body text-body-sm">
           <option value="">Tous sentiments</option>
           {% for code, label in sentiments %}
           <option value="{{ code }}" {% if filters.sentiment == code %}selected{% endif %}>{{ label }}</option>
@@ -48,27 +48,27 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-center pt-1">
-      <div class="md:col-span-2">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-gutter-sm items-center pt-1">
+      <div class="xl:col-span-2">
         <select name="priority" aria-label="Filtrer par priorité"
-                class="w-full px-gutter-sm py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+                class="w-full h-[34px] px-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
           <option value="">Toutes priorités</option>
           {% for code, label in priority_levels %}
           <option value="{{ code }}" {% if filters.priority == code %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
-      <div class="md:col-span-2">
+      <div class="xl:col-span-2">
         <input type="date" name="date_from" value="{{ filters.date_from }}" aria-label="Date début"
-               class="w-full px-gutter-sm py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-[12px]">
+               class="w-full h-[34px] px-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-[12px]">
       </div>
-      <div class="md:col-span-2">
+      <div class="xl:col-span-2">
         <input type="date" name="date_to" value="{{ filters.date_to }}" aria-label="Date fin"
-               class="w-full px-gutter-sm py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-[12px]">
+               class="w-full h-[34px] px-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-mono text-[12px]">
       </div>
-      <div class="md:col-span-2">
+      <div class="xl:col-span-2">
         <select name="sort" aria-label="Trier par"
-                class="w-full px-gutter-sm py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
+                class="w-full h-[34px] px-gutter-sm rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-body-sm">
           <option value="" {% if not filters.sort %}selected{% endif %}>Tri : Priorité ↓</option>
           <option value="priority_asc" {% if filters.sort == 'priority_asc' %}selected{% endif %}>Priorité ↑</option>
           <option value="votes_desc" {% if filters.sort == 'votes_desc' %}selected{% endif %}>Votes ↓</option>
@@ -78,7 +78,7 @@
           <option value="title_asc" {% if filters.sort == 'title_asc' %}selected{% endif %}>Titre A→Z</option>
         </select>
       </div>
-      <div class="md:col-span-4 flex flex-wrap items-center justify-end gap-2">
+      <div class="sm:col-span-2 xl:col-span-4 flex flex-wrap items-center justify-end gap-2">
         <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated font-label text-[12px] cursor-pointer">
           <input type="checkbox" name="zero_votes" value="1" {% if filters.zero_votes %}checked{% endif %}
                  class="rounded-chip border-light-border dark:border-dark-border text-light-primary dark:text-dark-primary">
