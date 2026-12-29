@@ -20,11 +20,12 @@ Ce guide explique comment utiliser **PulseRH** selon votre rôle : **Employé**,
 - **Bouton Clair / Sombre** (en haut à droite, icône unique) :
   - Mode clair (**Precision Light**) : affiche l'icône **Lune** pour passer en mode sombre.
   - Mode sombre (**Obsidian Dark**) : affiche l'icône **Soleil** pour repasser en mode clair.
-  - Votre choix est mémorisé automatiquement (`localStorage`) et met à jour le logo vectoriel, la favicon et les 6 graphiques.
+  - Votre choix est mémorisé automatiquement (`localStorage`) et met à jour le logo PulseRH (`pulserh-logo.png` en mode clair, `pulserh-logo-dark.png` en mode sombre) et les 6 graphiques.
 - **Barre de recherche globale** (en haut) : tapez un mot-clé même **sans accent** (`teletravail`), avec une **petite faute de frappe** (`télétavail`), ou un **identifiant direct** (`FB-042`).
 - **Menu latéral responsive** : s'affiche en permanence sur grand écran (`≥ 1024 px`) et se replie derrière le bouton **☰** sur mobile et tablette.
 - **Bouton `+ Nouvelle suggestion`** : accessible depuis n'importe quelle page.
-- **Déconnexion** : bouton flèche sortie en bas à gauche du menu latéral, à côté de votre nom et matricule.
+- **Modifier son mot de passe** : icône **clé** en bas à gauche du menu latéral (`/mot-de-passe/`), accessible à tous les rôles.
+- **Déconnexion** : bouton flèche sortie à côté de l'icône clé, en bas à gauche du menu latéral.
 
 ---
 
@@ -76,7 +77,7 @@ Vous y trouvez :
 
 ## 3. Guide Responsable RH (`Responsable RH` — ex. `RH-001`)
 
-Vous disposez de **tout ce que voit l'Employé**, plus le menu **`Rapports et exportations`** et des droits d'action sur le workflow, l'IA et les regroupements.
+Vous disposez de **tout ce que voit l'Employé**, plus la section **`Pilotage`** (**`Rapports et exportations`**, **`Créer un compte`** et **`Importer un fichier`**) et des droits d'action sur le workflow, l'IA et les regroupements.
 
 ### 1. Analyser les tendances (`Tableau de bord` & `Analyse des sentiments`)
 - Le **Tableau de bord** affiche les KPI calculés en temps réel depuis PostgreSQL : total des suggestions, total des votes, taux de réalisation (%), délai moyen global, répartition par statut, Top 5 des thèmes et priorités en cours.
@@ -114,6 +115,10 @@ Vous disposez de **tout ce que voit l'Employé**, plus le menu **`Rapports et ex
    - **Export PDF exécutif** : mise en page imprimable A4 en 2 pages (page 1 : KPI + graphiques `matplotlib` avec anneau des sentiments, légende comptages/pourcentages et étiquettes directes ; page 2 : comparaison des délais par thème + Top 20 priorités). Un indicateur de chargement et une notification s'affichent pendant la génération (~15–20 s sur offre gratuite Render Free).
 4. Chaque export est archivé dans l'**Historique des rapports générés** (date, format, nombre de lignes, auteur).
 
+### 5. Créer des comptes employés & importer des fichiers (CSV / Excel)
+- **Créer un compte** (**Pilotage → Créer un compte**) : permet de créer de nouveaux comptes **Employé** (le rôle `Responsable RH` est réservé aux administrateurs).
+- **Importer un fichier** (**Pilotage → Importer un fichier**) : téléchargez les modèles CSV ou `.xlsx` pour importer jusqu'à 100 lignes / 2 Mo de comptes employés ou de suggestions. Les rapports CSV/Excel PulseRH peuvent être ré-importés comme nouvelles suggestions (`Reçu`, `0` vote). Détails complets des colonnes et règles dans [IMPORTS.md](IMPORTS.md).
+
 ---
 
 ## 4. Guide Administrateur (`Administrateur` — ex. `ADM-001`)
@@ -135,13 +140,14 @@ Dans **Paramètres IA & pondération des priorités** :
 
 ### Gérer les utilisateurs et les rôles
 Dans le tableau **Utilisateurs & rôles** :
+- Utilisez les boutons **Créer un compte** ou **Importer des comptes** en en-tête pour provisionner de nouveaux comptes **Employé** ou **Responsable RH** (voir [IMPORTS.md](IMPORTS.md)).
 - Modifiez le rôle de n'importe quel compte (`Employé`, `Responsable RH`, `Administrateur`).
 - Activez ou désactivez un compte via la case **Actif**.
 - Cliquez sur **Enregistrer** pour appliquer immédiatement.
 
 ### Administration avancée & maintenance
-- Interface Django native : `/django-admin/` (inspection directe de tous les modèles, historiques et journaux d'audit).
-- Commandes utiles en ligne de commande (voir le [README.md](../README.md)) : `npm run seed:reset`, `npm run test`, `npm run demo:stop`.
+- Interface Django native : `/django-admin/` (ajout, modification et suppression d'utilisateurs réservés aux comptes `Administrateur`).
+- Commandes utiles en ligne de commande (voir le [README.md](../README.md)) : `npm run seed:reset`, `npm run test`, `npm run kill` (ou `npm run stop` / `npm run demo:stop` pour libérer toute la RAM utilisée en local).
 
 ---
 

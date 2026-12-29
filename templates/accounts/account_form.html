@@ -1,0 +1,56 @@
+{% extends "accounts/intake_base.html" %}
+{% block title %}{% if changing %}Mot de passe{% else %}Créer un compte{% endif %}{% endblock %}
+{% block page_title %}{% if changing %}Modifier mon mot de passe{% else %}Créer un compte{% endif %}{% endblock %}
+{% block panel %}
+{% if changing %}
+  <div class="mb-gutter-md">
+    <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+      Sécurité du compte · <span class="font-mono text-light-primary dark:text-dark-primary-hover">{{ user.username }}</span>
+    </h2>
+    <p class="mt-1 font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+      Saisissez votre mot de passe actuel, puis choisissez un nouveau mot de passe.
+    </p>
+  </div>
+{% else %}
+  <div class="mb-gutter-md">
+    <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Nouveau collaborateur</h2>
+    <p class="mt-1 font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+      {% if user.is_admin %}Choisissez le rôle Employé ou Responsable RH.{% else %}Vous pouvez créer des comptes employés. La création d’un compte RH est réservée aux administrateurs.{% endif %} Les champs marqués d’un astérisque sont obligatoires.
+    </p>
+  </div>
+{% endif %}
+
+<form method="post" class="space-y-gutter-md">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div role="alert" class="rounded-control border border-light-danger/30 dark:border-danger/40 bg-light-danger-tint dark:bg-dark-danger-tint px-gutter-md py-gutter-sm text-body-sm text-light-on-danger-tint dark:text-dark-on-danger-tint">
+      {{ form.non_field_errors }}
+    </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+    {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}" class="block font-label text-label-lg text-light-on-surface dark:text-dark-on-surface mb-1.5">
+        {{ field.label }}{% if field.field.required %} <span class="text-light-danger dark:text-danger">*</span>{% endif %}
+      </label>
+      {{ field }}
+      {{ field.errors }}
+      {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm border-t border-light-border dark:border-dark-border">
+    <button type="submit"
+            class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-white font-label text-label-lg transition-colors">
+      <span class="material-symbols-outlined text-[18px]">{% if changing %}save{% else %}person_add{% endif %}</span>
+      {% if changing %}Enregistrer le mot de passe{% else %}Créer le compte{% endif %}
+    </button>
+    <a href="{% url 'feedback:list' %}"
+       class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg transition-colors">
+      Annuler
+    </a>
+  </div>
+</form>
+{% endblock %}

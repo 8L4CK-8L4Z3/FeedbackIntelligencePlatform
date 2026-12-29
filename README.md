@@ -12,6 +12,7 @@ Plateforme interne complète de gestion des suggestions employés alimentée par
 ## Documentation dédiée
 
 - **Guide Utilisateur complet (Employé, Responsable RH, Administrateur) :** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+- **Création de comptes & import en masse (CSV / Excel) :** [docs/IMPORTS.md](docs/IMPORTS.md)
 - **Documentation Technique & API (endpoints, HTMX, JSON, exports, Celery, `ai_engine`, DB) :** [docs/API_DOCS.md](docs/API_DOCS.md)
 - **Guide d'hébergement & démo en ligne avec IA réelle :** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
@@ -32,7 +33,8 @@ Plateforme interne complète de gestion des suggestions employés alimentée par
 - **Priorisation transparente (0–100) :** Score pondéré configurable ($w_v + w_a + w_t = 1{,}00$), normalisation min-max protégée contre la division par zéro, ancienneté figée sur `Réalisé` et **garantie 0 vote**.
 - **Workflow 4 étapes & délais réels :** `Reçu → Étudié → Retenu → Réalisé`, `StatusHistory` immuable et calcul exact des durées moyennes par étape et par thème.
 - **Rapports et exportations filtrés :** CSV (`utf-8-sig`), Excel (`.xlsx` via `openpyxl`, 2 feuilles) et PDF exécutif (`WeasyPrint` + graphiques `matplotlib` générés côté serveur).
-- **UI/UX responsive & branding vectoriel :** Bouton unique Clair/Sombre adaptatif, icônes SVG Bézier `expressive-pulse-light.svg` / `expressive-pulse-dark.svg` + favicon dynamique, zéro débordement testé de `390×844` à `1440×900`.
+- **Comptes, mots de passe & import en masse (CSV / Excel) :** création de comptes scoped par rôle (`/comptes/nouveau/`), changement de mot de passe libre-service (`/mot-de-passe/`), import transactionnel tout-ou-rien de comptes et de suggestions (`/importer/<comptes|suggestions>/`, modèles téléchargeables, limite 100 lignes / 2 Mo, rejet des macros/XXE/formules, analyse IA par lot via `analyze_import_task`), protection contre l'injection de formules CSV/Excel et verrouillage `UserAdmin` strictement réservé à `is_admin`.
+- **UI/UX responsive & identité visuelle PulseRH :** bouton unique Clair/Sombre adaptatif, logos bi-thème haute résolution (`pulserh-logo.png` en ardoise foncée pour le mode clair / `pulserh-logo-dark.png` en blanc pour le mode sombre) + icône/favicon `pulserh-icon.png` / `favicon.ico`, badge de rôle préservé dans la barre latérale, zéro débordement testé de `390×844` à `1440×900`.
 
 ---
 
@@ -42,7 +44,8 @@ Plateforme interne complète de gestion des suggestions employés alimentée par
 FeedbackIntelligencePlatform/
 ├── config/                  # settings.py, settings_test.py, urls.py, celery.py, wsgi.py
 ├── apps/
-│   ├── accounts/            # User personnalisé, rôles RBAC, login/logout, administration
+│   ├── accounts/            # User personnalisé, rôles RBAC, login/logout, administration,
+│   │                        # création de comptes, mot de passe, import CSV/Excel (intake.py)
 │   ├── feedback/            # Theme, Suggestion (+VectorField), Vote, SuggestionGroup,
 │   │                        # GroupMergeHistory, StatusHistory, SentimentAnalysis,
 │   │                        # PriorityConfig, PriorityCalculation, seed_suggestions
@@ -59,12 +62,14 @@ FeedbackIntelligencePlatform/
 ├── static/                  # CSS compilé, vendor JS (HTMX/Alpine/Chart.js), images SVG
 ├── scripts/
 │   ├── demo.sh              # Setup & lancement démo en 1 commande (Docker ou Podman)
-│   └── generate_brand_icons.py # Vectorisation Bézier des logos clair/sombre
+│   ├── kill.sh              # Arrêt propre Docker/Podman + processus locaux (libère la RAM)
+│   └── generate_brand_icons.py # Vectorisation Bézier des logos SVG alternatifs
 ├── docs/
 │   ├── API_DOCS.md          # Documentation technique & API complète
 │   ├── DEPLOYMENT.md        # Guide d'hébergement démo complète avec IA réelle
+│   ├── IMPORTS.md           # Création de comptes & import en masse CSV/Excel
 │   └── USER_GUIDE.md        # Guide utilisateur par rôle (Employé, RH, Admin)
-├── tests/                   # Suite pytest-django (10 tests obligatoires + RBAC/DEMO_MODE)
+├── tests/                   # Suite pytest-django (28 tests : core + RBAC/DEMO_MODE + imports)
 ├── package.json             # Raccourcis de commandes (zéro dépendance npm)
 ├── pyproject.toml           # Dépendances uv (index PyTorch CPU explicite)
 ├── uv.lock
@@ -93,7 +98,7 @@ Variantes utiles :
 - `npm run demo:setup` — prépare DB, dépendances, CSS, migrations et seed sans démarrer le serveur.
 - `npm run demo:reset` — réinitialise proprement les 100 suggestions de démonstration et lance le serveur.
 - `npm run demo:real-ai` — démarre avec les vrais modèles Hugging Face (`AI_MOCK_MODE=False`).
-- `npm run demo:stop` — arrête le conteneur PostgreSQL `fip-pg19` (et l'éventuel ancien `fip-pg`).
+- `npm run demo:stop` / `npm run stop` / `npm run kill` — arrête proprement la stack Docker Compose, les conteneurs `fip-pg19`/`fip-pg` (Docker/Podman) et tous les processus locaux liés au projet (Gunicorn, Celery, etc.) via [scripts/kill.sh](scripts/kill.sh).
 
 > **Note :** `package.json` regroupe les raccourcis CLI et inclut `@neon/config` + `@neon/env` pour la liaison optionnelle à Neon via `neon.ts` (le `Dockerfile` reste 100 % sans Node.js).
 
@@ -147,7 +152,9 @@ npm run dev
 | `npm run demo:setup` | Setup complet sans démarrer Gunicorn (`--setup-only`) |
 | `npm run demo:reset` | Réinitialise la base de démo (100 suggestions) + lance Gunicorn |
 | `npm run demo:real-ai` | Lance en mode IA réelle Hugging Face (`AI_MOCK_MODE=False`) |
-| `npm run demo:stop` | Arrête le conteneur PostgreSQL `fip-pg19` (et l'éventuel `fip-pg`) |
+| `npm run demo:stop` | Arrête tout le projet (Docker Compose, Podman `fip-pg19`/`fip-pg`, processus locaux) via `scripts/kill.sh` |
+| `npm run stop` | Alias de `bash scripts/kill.sh` |
+| `npm run kill` | Alias de `bash scripts/kill.sh` (passer `-- --volumes` pour effacer aussi les volumes Docker) |
 | `npm run dev` | Démarre Gunicorn avec rechargement auto (`--reload`) sur `127.0.0.1:8000` |
 | `npm run migrate` | Applique les migrations Django sur PostgreSQL |
 | `npm run makemigrations` | Génère de nouvelles migrations Django |
@@ -219,6 +226,7 @@ Les tests s'appuient sur `config.settings_test` (`AI_MOCK_MODE=True`, `CELERY_TA
 6. **`tests/test_analytics.py`** — Exactitude des délais moyens par étape et par thème (réalisées vs en cours).
 7. **`tests/test_reporting.py`** — Exports filtrés CSV (`utf-8-sig`), Excel (`.xlsx`) et PDF (`WeasyPrint` + `matplotlib`).
 8. **`tests/test_rbac.py`** — Matrice d'accès stricte Employé / Responsable RH / Administrateur, masquage d'auteur anonyme dans la timeline et affichage de *Pré-remplir en un clic* uniquement lorsque `DEMO_MODE=True`.
+9. **`tests/test_intake.py`** — Création de comptes scoped par rôle, changement de mot de passe, import CSV/Excel sécurisé (doublons, rôles interdits, formules/macros/taille, rollback atomique, ré-import des rapports PulseRH), analyse IA par lot, protection formule CSV/XLSX et verrouillage `UserAdmin`.
 
 ---
 

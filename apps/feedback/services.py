@@ -22,8 +22,15 @@ def create_suggestion(
     theme: Theme,
     author,
     is_anonymous: bool = False,
+    imported_by=None,
 ) -> Suggestion:
-    """Create a suggestion atomically and dispatch AI analysis after commit."""
+    """Create a suggestion atomically and dispatch AI analysis after commit.
+
+    File imports pass ``imported_by`` so one batch analysis task is scheduled
+    for the entire transaction instead of one task per row.
+    """
+    if imported_by is not None and not imported_by.is_hr_or_admin:
+        raise PermissionDenied
     with transaction.atomic():
         suggestion = Suggestion.objects.create(
             original_title=title.strip(),
@@ -38,11 +45,12 @@ def create_suggestion(
             previous_status=None,
             new_status=Suggestion.Status.RECU,
             changed_at=suggestion.created_at,
-            changed_by=author,
-            comment="Soumission initiale de la suggestion.",
+            changed_by=imported_by or author,
+            comment="Import de fichier." if imported_by else "Soumission initiale de la suggestion.",
         )
         suggestion_id = suggestion.pk
-        transaction.on_commit(lambda: analyze_suggestion_task.delay(suggestion_id))
+        if imported_by is None:
+            transaction.on_commit(lambda: analyze_suggestion_task.delay(suggestion_id))
     return suggestion
 
 

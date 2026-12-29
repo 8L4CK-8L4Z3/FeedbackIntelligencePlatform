@@ -1,0 +1,130 @@
+{% extends "accounts/intake_base.html" %}
+{% block title %}Importer des {{ kind }}{% endblock %}
+{% block page_title %}Importer un fichier{% endblock %}
+{% block panel %}
+{% if created %}
+  <div class="space-y-gutter-md">
+    <div>
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+        Comptes créés · <span class="font-mono text-light-success dark:text-success">{{ created|length }}</span>
+      </h2>
+      <p class="mt-1 font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+        Ces mots de passe initiaux ne seront affichés qu’ici. Transmettez chacun en privé à son destinataire avant de quitter cette page. Le bouton en forme de clé permet de changer son mot de passe après connexion.
+      </p>
+    </div>
+
+    <div class="overflow-x-auto rounded-control border border-light-border dark:border-dark-border">
+      <table class="w-full text-left border-collapse text-body-sm">
+        <thead>
+          <tr class="border-b border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated">
+            <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Identifiant</th>
+            <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Matricule</th>
+            <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Rôle</th>
+            <th class="px-gutter-md py-2 font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">Mot de passe initial</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-light-border dark:divide-dark-border">
+          {% for account, password in created %}
+          <tr>
+            <td class="px-gutter-md py-2 font-label font-medium">{{ account.username }}</td>
+            <td class="px-gutter-md py-2 font-mono text-[12px]">{{ account.employee_code }}</td>
+            <td class="px-gutter-md py-2">{{ account.get_role_display }}</td>
+            <td class="px-gutter-md py-2">
+              <code class="px-2 py-0.5 rounded-chip bg-light-elevated dark:bg-dark-elevated border border-light-border dark:border-dark-border font-mono text-[12px] select-all">{{ password }}</code>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pt-gutter-sm border-t border-light-border dark:border-dark-border">
+      <a href="{% url 'accounts:import_file' 'comptes' %}"
+         class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-white font-label text-label-lg transition-colors">
+        <span class="material-symbols-outlined text-[18px]">check</span>
+        Terminer
+      </a>
+    </div>
+  </div>
+{% else %}
+  <div class="space-y-gutter-md">
+    <div>
+      <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Importer des {{ kind }}</h2>
+      <p class="mt-1 font-body text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+        Téléchargez un modèle et remplacez la ligne d’exemple. Utilisez un fichier CSV UTF-8 ou Excel (.xlsx) de 100 lignes de données et 2 Mo maximum.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-gutter-sm">
+      <a href="{% url 'accounts:import_template' kind 'csv' %}"
+         class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated hover:border-light-primary dark:hover:border-dark-primary text-light-primary dark:text-dark-primary-hover font-label text-label-lg transition-colors">
+        <span class="material-symbols-outlined text-[18px]">download</span>
+        Modèle CSV
+      </a>
+      <a href="{% url 'accounts:import_template' kind 'xlsx' %}"
+         class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated hover:border-light-primary dark:hover:border-dark-primary text-light-primary dark:text-dark-primary-hover font-label text-label-lg transition-colors">
+        <span class="material-symbols-outlined text-[18px]">download</span>
+        Modèle Excel
+      </a>
+    </div>
+
+    <div class="rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated p-gutter-md space-y-2 text-body-sm">
+      <div class="font-mono text-[12px] font-semibold text-light-on-surface dark:text-dark-on-surface">{{ headers|join:" · " }}</div>
+      {% if accounts %}
+        <p class="text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+          Seul l’identifiant est obligatoire. Le matricule est généré si nécessaire. Le rôle par défaut est Employé. {% if user.is_admin %}Indiquez « Responsable RH » pour créer un compte RH.{% else %}Seuls les comptes employés sont autorisés.{% endif %}
+        </p>
+        <p class="text-light-on-surface-muted dark:text-dark-on-surface-muted text-[12px]">
+          Un mot de passe individuel sera généré et affiché une seule fois par compte. N’ajoutez aucun mot de passe au fichier.
+        </p>
+      {% else %}
+        <p class="text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+          Titre, description et thème actif sont obligatoires. Pour l’auteur, utilisez l’identifiant d’un employé actif ou laissez vide pour utiliser votre compte. Anonyme accepte Oui ou Non.
+        </p>
+        <p class="text-light-on-surface-muted dark:text-dark-on-surface-muted text-[12px]">
+          Les suggestions démarrent au statut Reçu, à la date du jour, sans vote. Les données de suivi et les scores des rapports sont ignorés.
+        </p>
+        <details class="pt-1">
+          <summary class="cursor-pointer font-label text-label-md text-light-primary dark:text-dark-primary-hover select-none">Voir les thèmes actifs</summary>
+          <p class="mt-2 text-[12px] text-light-on-surface-secondary dark:text-dark-on-surface-secondary">
+            {% for t in themes %}{{ t.name }}{% if not forloop.last %} · {% endif %}{% empty %}Un administrateur doit d’abord activer un thème.{% endfor %}
+          </p>
+        </details>
+      {% endif %}
+    </div>
+
+    {% if errors %}
+    <div role="alert" class="rounded-control border border-light-danger/30 dark:border-danger/40 bg-light-danger-tint dark:bg-dark-danger-tint p-gutter-md text-body-sm text-light-on-danger-tint dark:text-dark-on-danger-tint">
+      <div class="font-semibold mb-1">Import annulé. Aucune ligne enregistrée.</div>
+      <ul class="list-disc list-inside space-y-0.5">
+        {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="space-y-gutter-md pt-gutter-xs">
+      {% csrf_token %}
+      <div>
+        <label for="source-file" class="block font-label text-label-lg text-light-on-surface dark:text-dark-on-surface mb-1.5">Fichier à importer</label>
+        <input type="file" id="source-file" name="file" required accept=".xlsx,.csv"
+               class="w-full rounded-control border-2 border-dashed border-light-border-strong dark:border-dark-border-strong bg-light-elevated dark:bg-dark-elevated px-gutter-md py-6 text-body-sm text-light-on-surface-secondary dark:text-dark-on-surface-secondary cursor-pointer file:mr-4 file:px-3 file:py-1.5 file:rounded-control file:border-0 file:bg-light-primary/10 dark:file:bg-dark-primary/20 file:text-light-primary dark:file:text-dark-primary-hover file:font-label file:font-medium file:cursor-pointer">
+        <p class="mt-2 text-[12px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          Si une ligne est invalide ou en double, tout le fichier sera refusé. Aucun enregistrement existant ne sera remplacé.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm border-t border-light-border dark:border-dark-border">
+        <button type="submit"
+                class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control bg-light-primary dark:bg-dark-primary hover:bg-light-primary-hover dark:hover:bg-dark-primary-hover text-white font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-[18px]">upload_file</span>
+          Importer les {{ kind }}
+        </button>
+        <a href="{% url 'feedback:list' %}"
+           class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-lg transition-colors">
+          Annuler
+        </a>
+      </div>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}

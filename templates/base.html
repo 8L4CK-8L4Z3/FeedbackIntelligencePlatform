@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Feedback Intelligence Platform{% endblock %} — PulseRH</title>
-  <link id="app-favicon" rel="icon" type="image/svg+xml" href="{% static 'images/expressive-pulse-light.svg' %}">
+  <link id="app-favicon" rel="icon" type="image/png" sizes="64x64" href="{% static 'images/pulserh-icon.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'images/pulserh-icon.png' %}">
   <script>
     (function () {
       try {
@@ -16,7 +17,7 @@
         }
         var fav = document.getElementById('app-favicon');
         if (fav) {
-          fav.setAttribute('href', isDark ? "{% static 'images/expressive-pulse-dark.svg' %}" : "{% static 'images/expressive-pulse-light.svg' %}");
+          fav.setAttribute('href', "{% static 'images/pulserh-icon.png' %}");
         }
       } catch (e) {}
     })();
@@ -45,15 +46,12 @@
   <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
          class="fixed lg:sticky lg:top-0 inset-y-0 left-0 z-40 w-[264px] shrink-0 bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col h-screen transition-transform duration-200 ease-out">
     <!-- Brand -->
-    <div class="px-card-pad py-gutter-md border-b border-light-border dark:border-dark-border flex items-center justify-between">
-      <a href="{% url 'analytics:dashboard' %}" class="flex items-center gap-gutter-sm min-w-0">
-        <img src="{% static 'images/expressive-pulse-light.svg' %}" alt="PulseRH" class="w-9 h-9 shrink-0 block dark:hidden">
-        <img src="{% static 'images/expressive-pulse-dark.svg' %}" alt="PulseRH" class="w-9 h-9 shrink-0 hidden dark:block">
-        <div class="min-w-0">
-          <div class="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">PulseRH</div>
-          <div class="font-mono text-[10px] tracking-wider uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
-            {% if user.is_admin %}ADMINISTRATION{% elif user.is_hr_manager %}ESPACE RH{% else %}ESPACE EMPLOYÉ{% endif %}
-          </div>
+    <div class="px-card-pad py-gutter-md border-b border-light-border dark:border-dark-border flex items-center justify-between gap-2">
+      <a href="{% url 'analytics:dashboard' %}" class="flex flex-col gap-1 min-w-0" aria-label="PulseRH — Accueil">
+        <img src="{% static 'images/pulserh-logo.png' %}" alt="PulseRH" class="w-[184px] max-w-full h-auto object-contain block dark:hidden">
+        <img src="{% static 'images/pulserh-logo-dark.png' %}" alt="PulseRH" class="w-[184px] max-w-full h-auto object-contain hidden dark:block">
+        <div class="font-mono text-[10px] tracking-wider uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
+          {% if user.is_admin %}ADMINISTRATION{% elif user.is_hr_manager %}ESPACE RH{% else %}ESPACE EMPLOYÉ{% endif %}
         </div>
       </a>
       <button type="button" @click="sidebarOpen = false" class="lg:hidden p-1 rounded-control text-light-on-surface-muted hover:bg-light-elevated dark:hover:bg-dark-elevated" aria-label="Fermer le menu">
@@ -123,6 +121,20 @@
           <span class="whitespace-nowrap truncate">Rapports et exportations</span>
         </span>
       </a>
+      <a href="{% url 'accounts:create_account' %}"
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'create_account' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'create_account' %}text-light-primary dark:text-dark-primary-hover{% endif %}">person_add</span>
+          <span class="whitespace-nowrap truncate">Créer un compte</span>
+        </span>
+      </a>
+      <a href="{% url 'accounts:import_file' 'suggestions' %}"
+         class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-sm rounded-control font-label text-label-lg transition-colors {% if active_nav == 'import' %}bg-light-active dark:bg-dark-active text-light-on-surface dark:text-dark-on-surface font-semibold{% else %}text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:bg-light-elevated dark:hover:bg-dark-elevated{% endif %}">
+        <span class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined shrink-0 text-headline-md {% if active_nav == 'import' %}text-light-primary dark:text-dark-primary-hover{% endif %}">upload_file</span>
+          <span class="whitespace-nowrap truncate">Importer un fichier</span>
+        </span>
+      </a>
       {% endif %}
 
       {% if user.is_admin %}
@@ -147,12 +159,20 @@
             <span class="font-body text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">{{ user.get_role_display }}</span>
           </div>
         </div>
-        <form method="post" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <button type="submit" title="Se déconnecter" class="p-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:text-light-danger dark:hover:text-danger transition-colors">
-            <span class="material-symbols-outlined text-[18px]">logout</span>
-          </button>
-        </form>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a href="{% url 'accounts:password_change' %}"
+             title="Modifier mon mot de passe"
+             aria-label="Modifier mon mot de passe"
+             class="p-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:text-light-primary dark:hover:text-dark-primary-hover transition-colors flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]">key</span>
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" title="Se déconnecter" class="p-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-elevated dark:bg-dark-elevated text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:text-light-danger dark:hover:text-danger transition-colors flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">logout</span>
+            </button>
+          </form>
+        </div>
       </div>
       <div class="p-2.5 rounded-control bg-light-elevated dark:bg-dark-elevated border border-light-border dark:border-dark-border">
         <div class="font-label text-[10px] uppercase tracking-wider text-light-primary dark:text-dark-primary-hover">Périmètre</div>
@@ -253,7 +273,7 @@
       }
       var fav = document.getElementById('app-favicon');
       if (fav) {
-        fav.setAttribute('href', isDark ? "{% static 'images/expressive-pulse-dark.svg' %}" : "{% static 'images/expressive-pulse-light.svg' %}");
+        fav.setAttribute('href', "{% static 'images/pulserh-icon.png' %}");
       }
     }
 

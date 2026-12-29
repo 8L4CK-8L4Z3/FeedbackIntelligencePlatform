@@ -41,7 +41,7 @@ Ce document décrit l'ensemble des **endpoints HTTP / HTMX / JSON**, les **contr
 
 ---
 
-## 2. Référence complète des endpoints (27 routes + Django Admin)
+## 2. Référence complète des endpoints (31 routes + Django Admin)
 
 ### 2.1 Authentification & Administration (`apps/accounts/urls.py`)
 
@@ -49,14 +49,18 @@ Ce document décrit l'ensemble des **endpoints HTTP / HTMX / JSON**, les **contr
 |---------|--------|------------|-------------|-------------|
 | `GET`, `POST` | `/login/` | `accounts:login` | Public | Connexion par session (`username`, `password`, champ optionnel `next`). Redirige RH/Admin vers `/` et Employé vers `/suggestions/`. Le panneau *Pré-remplir en un clic* est affiché uniquement si `DEMO_MODE=True` (`False` par défaut). |
 | `POST` | `/logout/` | `accounts:logout` | Authentifié | Déconnecte la session active et redirige vers `/login/`. |
+| `GET`, `POST` | `/mot-de-passe/` | `accounts:password_change` | Authentifié | Modification du mot de passe de l'utilisateur connecté (`PasswordChangeForm` + `update_session_auth_hash`). |
+| `GET`, `POST` | `/comptes/nouveau/` | `accounts:create_account` | `HR_MANAGER`, `ADMIN` | Création d'un compte (`AccountCreationForm`). RH : `EMPLOYEE` uniquement ; Admin : `EMPLOYEE` ou `HR_MANAGER` (jamais `ADMIN`). Matricule généré automatiquement si vide. |
+| `GET`, `POST` | `/importer/<str:kind>/` | `accounts:import_file` | `HR_MANAGER`, `ADMIN` | Import atomique CSV UTF-8 / Excel `.xlsx` (`kind`: `comptes` ou `suggestions`). Limites : 100 lignes, 24 colonnes, 2 Mo (12 Mo décompressé), rejet macros/XXE/formules. `Cache-Control: no-store` pour l'affichage unique des mots de passe générés. |
+| `GET` | `/importer/<str:kind>/modele.<str:fmt>` | `accounts:import_template` | `HR_MANAGER`, `ADMIN` | Téléchargement des modèles (`fmt`: `csv` UTF-8 BOM ou `xlsx`). |
 | `GET` | `/administration/` | `accounts:administration` | `ADMIN` | Tableau d'administration : configuration IA/priorités, thèmes et utilisateurs. |
 | `POST` | `/administration/utilisateurs/<int:user_id>/role/` | `accounts:update_user_role` | `ADMIN` | Modifie le rôle (`ADMIN`, `HR_MANAGER`, `EMPLOYEE`), le département et `is_active` d'un utilisateur. |
 | `POST` | `/administration/themes/nouveau/` | `accounts:create_theme` | `ADMIN` | Crée un nouveau thème (`name`, `description`, `color`, `is_active`). |
 | `POST` | `/administration/themes/<int:theme_id>/modifier/` | `accounts:update_theme` | `ADMIN` | Met à jour un thème existant. |
 | `POST` | `/administration/themes/<int:theme_id>/toggle/` | `accounts:toggle_theme` | `ADMIN` | Active ou désactive un thème (`is_active`). |
 | `POST` | `/administration/config/` | `accounts:update_priority_config` | `ADMIN` | Met à jour `PriorityConfig` (`vote_weight`, `age_weight`, `theme_weight`, `similarity_threshold`). Valide `w_v + w_a + w_t == 1.00` et déclenche `recalculate_priorities_task.delay()` via `transaction.on_commit`. |
-| `GET`, `POST` | `/django-admin/` | `admin:index` | Staff / Superuser | Interface d'administration Django native. |
-| `GET` | `/favicon.ico` | — | Public | Redirection permanente (`301`) vers `/static/images/expressive-pulse-light.svg` afin d'éviter tout `404` navigateur. |
+| `GET`, `POST` | `/django-admin/` | `admin:index` | Staff / Superuser | Interface d'administration Django native (`UserAdmin` restreint ajout/modification/suppression aux seuls comptes `is_admin`). |
+| `GET` | `/favicon.ico` | — | Public | Redirection permanente (`301`) vers `/static/images/favicon.ico` afin d'éviter tout `404` navigateur. |
 
 ---
 
@@ -168,8 +172,8 @@ Toutes les routes ci-dessous sont restreintes aux rôles `HR_MANAGER` et `ADMIN`
 | Méthode | Chemin | Nom Django | Content-Type / Réponse | Détails |
 |---------|--------|------------|------------------------|---------|
 | `GET` | `/rapports/` | `reporting:index` | HTML / fragment HTMX | Interface de filtrage, prévisualisation (`partials/report_preview.html` si `HX-Request: true`), comparaison par thème et historique `Report`. |
-| `GET` | `/rapports/export/csv/` | `reporting:export_csv` | `text/csv; charset=utf-8` | Export **UTF-8 avec BOM** (`\ufeff`, séparateur `;`) compatible Excel. Crée une trace `Report(export_format="CSV")`. |
-| `GET` | `/rapports/export/excel/` | `reporting:export_excel` | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | Classeur `openpyxl` avec 2 feuilles : **`Synthèse KPI`** (KPI + tableau délais par thème) et **`Suggestions filtrées`**. Crée une trace `Report(export_format="XLSX")`. |
+| `GET` | `/rapports/export/csv/` | `reporting:export_csv` | `text/csv; charset=utf-8` | Export **UTF-8 avec BOM** (`\ufeff`, séparateur `;`) compatible Excel, protégé contre l'injection de formules (`'`, pour `=`, `+`, `-`, `@`). Crée une trace `Report(export_format="CSV")`. |
+| `GET` | `/rapports/export/excel/` | `reporting:export_excel` | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | Classeur `openpyxl` avec 2 feuilles : **`Synthèse KPI`** et **`Suggestions filtrées`** (toutes les cellules de type formule sont forcées en texte `data_type="s"`). Crée une trace `Report(export_format="XLSX")`. |
 | `GET` | `/rapports/export/pdf/` | `reporting:export_pdf` | `application/pdf` | Rapport exécutif `WeasyPrint` (2 pages A4 propres : page 1 KPI + anneau sentiments + barres statuts/délais `matplotlib` avec étiquettes directes ; page 2 tableau des délais + Top 20 priorités). Crée une trace `Report(export_format="PDF")`. |
 
 Exemple avec session authentifiée (fichier `cookies.txt`) :
@@ -186,7 +190,8 @@ curl -b cookies.txt -OJ "http://127.0.0.1:8000/rapports/export/pdf/?status=RETEN
 
 | Tâche Celery | Déclencheurs | Action |
 |--------------|--------------|--------|
-| `analyze_suggestion_task(suggestion_id)` | Création d'une suggestion | Prétraitement français, mots-clés TF-IDF, embedding `"passage: "` (384 dim.), analyse sentiment `DistilCamemBERT`, puis `recalculate_all_priorities()`. |
+| `analyze_suggestion_task(suggestion_id)` | Création d'une suggestion (`create_suggestion(..., imported_by=None)`) | Délègue à `analyze_batch([suggestion_id])` : prétraitement français, mots-clés TF-IDF, embedding `"passage: "` (384 dim.), sentiment `DistilCamemBERT`, puis `recalculate_all_priorities()`. |
+| `analyze_import_task(suggestion_ids)` | Import CSV/Excel (`create_suggestion(..., imported_by=user)`) | Exécute `analyze_batch(suggestion_ids)` : ajuste TF-IDF et rafraîchit les priorités **une seule fois** pour tout le lot importé. |
 | `recalculate_priorities_task()` | Vote, changement de statut, modification de `PriorityConfig` | Recalcule `PriorityCalculation` et les champs dénormalisés `priority_score` / `priority_level` pour toutes les suggestions. |
 | `recluster_suggestions_task(similarity_threshold=None)` | Bouton *Relancer le regroupement IA* | Exécute `AgglomerativeClustering` cosinus sur les suggestions non verrouillées (`is_manual_override=False`). |
 

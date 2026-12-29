@@ -3,6 +3,15 @@
 {% block page_title %}Toutes les suggestions{% endblock %}
 
 {% block content %}
+{% if user.is_hr_or_admin %}
+<div class="flex flex-wrap items-center justify-end gap-gutter-sm">
+  <a href="{% url 'accounts:import_file' 'suggestions' %}"
+     class="inline-flex items-center gap-1.5 px-gutter-sm py-1.5 rounded-control border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface hover:border-light-primary dark:hover:border-dark-primary text-light-primary dark:text-dark-primary-hover font-label text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[16px]">upload_file</span>
+    Importer des suggestions
+  </a>
+</div>
+{% endif %}
 <!-- Filter Toolbar faithful to Stitch 03_toutes_les_suggestions -->
 <section class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-gutter-md dark:shadow-sheen">
   <form id="filter-form"

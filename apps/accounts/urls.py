@@ -1,10 +1,14 @@
 from django.urls import path
 
-from apps.accounts import views
+from apps.accounts import intake, views
 
 app_name = "accounts"
 
 urlpatterns = [
+    path("comptes/nouveau/", intake.create_account, name="create_account"),
+    path("mot-de-passe/", intake.password_change, name="password_change"),
+    path("importer/<str:kind>/", intake.import_file, name="import_file"),
+    path("importer/<str:kind>/modele.<str:fmt>", intake.download_template, name="import_template"),
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
     path("administration/", views.administration_view, name="administration"),

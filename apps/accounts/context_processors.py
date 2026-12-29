@@ -28,6 +28,10 @@ def sidebar_context(request):
         active_nav = "realizations"
     elif path.startswith("/rapports"):
         active_nav = "reports"
+    elif path.startswith("/comptes/"):
+        active_nav = "create_account"
+    elif path.startswith("/importer/"):
+        active_nav = "import"
     elif path.startswith("/administration"):
         active_nav = "admin"
 

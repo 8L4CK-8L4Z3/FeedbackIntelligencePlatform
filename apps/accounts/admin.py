@@ -14,3 +14,12 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
         ("Informations internes", {"fields": ("role", "employee_code", "department")}),
     )
+
+    def has_add_permission(self, request):
+        return request.user.is_admin and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_admin and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_admin and super().has_delete_permission(request, obj)

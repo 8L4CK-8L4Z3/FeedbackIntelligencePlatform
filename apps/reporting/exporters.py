@@ -32,6 +32,13 @@ def _sentiment_conf(s: Suggestion) -> str:
     return f"{sa.confidence_pct:.1f}%" if sa else "—"
 
 
+def _csv_text(value):
+    """Prevent spreadsheet programs from interpreting user text as formulas."""
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 def export_csv(queryset) -> HttpResponse:
     """Export filtered suggestions as UTF-8 with BOM (``utf-8-sig``) CSV for Excel."""
     buffer = io.StringIO()
@@ -60,22 +67,25 @@ def export_csv(queryset) -> HttpResponse:
     for s in queryset:
         writer.writerow(
             [
-                s.reference_code,
-                s.created_at.strftime("%d/%m/%Y"),
-                s.original_title,
-                s.original_description,
-                s.theme.name,
-                s.get_status_display(),
-                _sentiment_label(s),
-                _sentiment_conf(s),
-                s.vote_count,
-                f"{s.priority_score:.2f}",
-                s.get_priority_level_display(),
-                s.group.name if s.group else "",
-                ", ".join(s.keywords or []),
-                s.studied_at.strftime("%d/%m/%Y") if s.studied_at else "",
-                s.accepted_at.strftime("%d/%m/%Y") if s.accepted_at else "",
-                s.implemented_at.strftime("%d/%m/%Y") if s.implemented_at else "",
+                _csv_text(value)
+                for value in [
+                    s.reference_code,
+                    s.created_at.strftime("%d/%m/%Y"),
+                    s.original_title,
+                    s.original_description,
+                    s.theme.name,
+                    s.get_status_display(),
+                    _sentiment_label(s),
+                    _sentiment_conf(s),
+                    s.vote_count,
+                    f"{s.priority_score:.2f}",
+                    s.get_priority_level_display(),
+                    s.group.name if s.group else "",
+                    ", ".join(s.keywords or []),
+                    s.studied_at.strftime("%d/%m/%Y") if s.studied_at else "",
+                    s.accepted_at.strftime("%d/%m/%Y") if s.accepted_at else "",
+                    s.implemented_at.strftime("%d/%m/%Y") if s.implemented_at else "",
+                ]
             ]
         )
 
@@ -222,6 +232,12 @@ def export_excel(queryset, filters: dict) -> HttpResponse:
         ws_data.column_dimensions[get_column_letter(idx)].width = w
 
     output = io.BytesIO()
+    # Preserve imported text literally, including strings that begin with "=".
+    for sheet in wb.worksheets:
+        for row in sheet:
+            for cell in row:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
     wb.save(output)
     output.seek(0)
 

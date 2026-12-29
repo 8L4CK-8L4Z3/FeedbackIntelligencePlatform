@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-gutter-md">
+  {% if not changing %}
+  <nav aria-label="Comptes et importations" class="flex flex-wrap items-center gap-gutter-sm">
+    <a href="{% url 'accounts:create_account' %}"
+       {% if not kind %}aria-current="page"{% endif %}
+       class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control border font-label text-label-lg transition-colors {% if not kind %}bg-light-primary dark:bg-dark-primary text-white border-transparent{% else %}border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:border-light-primary dark:hover:border-dark-primary{% endif %}">
+      <span class="material-symbols-outlined text-[18px]">person_add</span>
+      Créer un compte
+    </a>
+    <a href="{% url 'accounts:import_file' 'comptes' %}"
+       {% if accounts %}aria-current="page"{% endif %}
+       class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control border font-label text-label-lg transition-colors {% if accounts %}bg-light-primary dark:bg-dark-primary text-white border-transparent{% else %}border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:border-light-primary dark:hover:border-dark-primary{% endif %}">
+      <span class="material-symbols-outlined text-[18px]">group_add</span>
+      Importer des comptes
+    </a>
+    <a href="{% url 'accounts:import_file' 'suggestions' %}"
+       {% if kind == 'suggestions' %}aria-current="page"{% endif %}
+       class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-control border font-label text-label-lg transition-colors {% if kind == 'suggestions' %}bg-light-primary dark:bg-dark-primary text-white border-transparent{% else %}border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-on-surface-secondary dark:text-dark-on-surface-secondary hover:border-light-primary dark:hover:border-dark-primary{% endif %}">
+      <span class="material-symbols-outlined text-[18px]">upload_file</span>
+      Importer des suggestions
+    </a>
+  </nav>
+  {% endif %}
+
+  <article class="rounded-card border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-card-pad sm:p-gutter-lg dark:shadow-sheen break-words [&_input:not([type=file])]:w-full [&_input:not([type=file])]:rounded-control [&_input:not([type=file])]:border [&_input:not([type=file])]:border-light-border [&_input:not([type=file])]:dark:border-dark-border [&_input:not([type=file])]:bg-light-elevated [&_input:not([type=file])]:dark:bg-dark-elevated [&_input:not([type=file])]:px-3 [&_input:not([type=file])]:py-2 [&_input:not([type=file])]:text-body-sm [&_input:not([type=file])]:text-light-on-surface [&_input:not([type=file])]:dark:text-dark-on-surface [&_input:not([type=file])]:focus:outline-none [&_input:not([type=file])]:focus:border-light-primary [&_input:not([type=file])]:dark:focus:border-dark-primary [&_select]:w-full [&_select]:rounded-control [&_select]:border [&_select]:border-light-border [&_select]:dark:border-dark-border [&_select]:bg-light-elevated [&_select]:dark:bg-dark-elevated [&_select]:px-3 [&_select]:py-2 [&_select]:text-body-sm [&_select]:text-light-on-surface [&_select]:dark:text-dark-on-surface [&_select]:focus:outline-none [&_select]:focus:border-light-primary [&_select]:dark:focus:border-dark-primary [&_.errorlist]:mt-1.5 [&_.errorlist]:text-body-sm [&_.errorlist]:text-light-danger [&_.errorlist]:dark:text-danger [&_.helptext]:mt-1.5 [&_.helptext]:text-[12px] [&_.helptext]:text-light-on-surface-muted [&_.helptext]:dark:text-dark-on-surface-muted">
+    {% block panel %}{% endblock %}
+  </article>
+</div>
+{% endblock %}

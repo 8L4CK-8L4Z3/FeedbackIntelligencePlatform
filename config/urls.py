@@ -6,7 +6,7 @@ urlpatterns = [
     path("django-admin/", admin.site.urls),
     path(
         "favicon.ico",
-        RedirectView.as_view(url="/static/images/expressive-pulse-light.svg", permanent=True),
+        RedirectView.as_view(url="/static/images/favicon.ico", permanent=True),
     ),
     path("", include("apps.analytics.urls")),
     path("", include("apps.accounts.urls")),

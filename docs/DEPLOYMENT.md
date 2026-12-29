@@ -150,3 +150,5 @@ Puis `sudo systemctl reload caddy` (laissez uniquement `22`, `80`, `443` ouverts
 - [ ] Ports `5432` et `6379` fermés à Internet (en mode VPS).
 - [ ] Worker Celery limité à `--concurrency=1` (ou `2` max avec ≥ 6 Go RAM).
 - [ ] Sauvegarde PostgreSQL : `pg_dump "$DATABASE_URL" > backup_fip.sql`.
+- [ ] Arrêt propre en local (Docker Compose, Podman `fip-pg19`/`fip-pg`, Gunicorn, Celery) : `npm run kill` (ou `bash scripts/kill.sh`).
+- [ ] Les mises à jour de création de comptes, d'import CSV/Excel et de branding PulseRH ne requièrent **aucune nouvelle migration** sur Render + Neon (auto-déployées sur `main`).

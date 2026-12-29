@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import ValidationError
 
 from apps.accounts.models import User
@@ -68,3 +69,44 @@ class PriorityConfigForm(forms.ModelForm):
                     f"La somme des pondérations doit être exactement égale à 1,00 (actuellement {total:.2f})."
                 )
         return cleaned
+
+
+class AccountCreationForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = (
+            "username",
+            "role",
+            "first_name",
+            "last_name",
+            "email",
+            "department",
+            "employee_code",
+        )
+        labels = {"username": "Identifiant", "employee_code": "Matricule (automatique si vide)"}
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        allowed = []
+        if actor.is_hr_or_admin:
+            allowed.append(User.Role.EMPLOYEE)
+        if actor.is_admin:
+            allowed.append(User.Role.HR_MANAGER)
+        self.fields["role"].choices = [(r.value, r.label) for r in allowed]
+        self.fields["username"].help_text = ""
+        self.fields["department"].required = False
+
+    def clean_department(self):
+        return self.cleaned_data["department"] or "Général"
+
+    def clean_employee_code(self):
+        code = self.cleaned_data["employee_code"]
+        if code and User.objects.filter(employee_code__iexact=code).exists():
+            raise ValidationError("Ce matricule existe déjà.")
+        return code or None
+
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+        if email and User.objects.filter(email__iexact=email).exists():
+            raise ValidationError("Cette adresse est déjà utilisée.")
+        return email
